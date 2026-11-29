@@ -72,6 +72,17 @@ export type Thread = {
 
 export type SidebarThread = Thread & { depth: number }
 
+export type BotCapabilities = {
+  builtin_tools: string[]
+  connector_ids: string[]
+  skill_ids: string[]
+  tool_permissions: Record<string, ToolPermissionLevel>
+}
+
+export type BotCapabilityCatalog = MarketplaceCatalog & {
+  builtin_tools: { id: string; name: string; description: string }[]
+}
+
 export type BotProfile = {
   id: string
   user_id: string
@@ -79,6 +90,7 @@ export type BotProfile = {
   instructions: string
   description?: string
   personality?: string
+  capabilities?: BotCapabilities
   created_at: string
   updated_at: string
 }
