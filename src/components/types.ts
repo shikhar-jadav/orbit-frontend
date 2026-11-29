@@ -77,8 +77,8 @@ export type BotProfile = {
   user_id: string
   name: string
   instructions: string
-  description: string
-  personality: string
+  description?: string
+  personality?: string
   created_at: string
   updated_at: string
 }
