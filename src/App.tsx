@@ -66,6 +66,7 @@ import type {
   AuthSessionResponse,
   AuthUser,
   BotProfile,
+  BotCapabilities,
   Message,
   MessageAttachment,
   MessageVariant,
@@ -1408,10 +1409,16 @@ function App() {
     }
   }
 
-  async function createBot(name: string, instructions: string) {
+  async function createBot(
+    name: string,
+    instructions: string,
+    description = '',
+    personality = '',
+    capabilities?: BotCapabilities,
+  ) {
     const response = await fetch('/api/bots', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin', body: JSON.stringify({ name, instructions }),
+      credentials: 'same-origin', body: JSON.stringify({ name, instructions, description, personality, capabilities }),
     })
     if (!response.ok) await apiError('The bot could not be created.', response)
     const bot = (await response.json()) as BotProfile
@@ -1427,7 +1434,7 @@ function App() {
 
   async function updateBot(
     botId: string,
-    updates: Partial<Pick<BotProfile, 'name' | 'instructions' | 'description' | 'personality'>>,
+    updates: Partial<Pick<BotProfile, 'name' | 'instructions' | 'description' | 'personality' | 'capabilities'>>,
   ) {
     const response = await fetch(`/api/bots/${encodeURIComponent(botId)}`, {
       method: 'PATCH',
