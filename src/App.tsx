@@ -2621,8 +2621,8 @@ function App() {
       <ThreadSidebar
         user={currentUser}
         bots={bots}
-        onCreateBot={async (name, instructions) => {
-          await createBot(name, instructions)
+        onCreateBot={async (name, instructions, description, personality, capabilities) => {
+          await createBot(name, instructions, description, personality, capabilities)
           if (!isLargeScreen) setSidebarOpen(false)
         }}
         onUpdateBot={updateBot}
