@@ -209,7 +209,7 @@ export function BotCreationWizard({ initialBot, onClose, onSubmit }: Props) {
           {step === 1 && (
             <div className="bot-wizard-capabilities">
               <div className="bot-wizard-section-intro">
-                <div><strong>Orbit's recommendations</strong><p>Based on this Bot's job. You can change every selection.</p></div>
+                <div><strong>Suggested capabilities</strong><p>Based on the Bot's name and instructions. Review and change every selection.</p></div>
                 <button type="button" className="bot-wizard-secondary" onClick={applyRecommendations} disabled={!catalog}>Apply recommendations</button>
               </div>
               {catalogLoading && <p className="bot-wizard-muted">Loading your tools, connectors and installed skills…</p>}
@@ -282,13 +282,12 @@ export function BotCreationWizard({ initialBot, onClose, onSubmit }: Props) {
                       : accountPermission === 'approval' && botPermission === 'allow'
                         ? 'approval'
                         : botPermission || accountPermission || (tool.readOnlyHint ? 'allow' : 'approval')
-                    const accountRestricts = accountPermission === 'block' || accountPermission === 'approval'
                     return (
                       <div className="bot-wizard-permission-row" key={key}>
                         <span><b>{tool.name}</b><small>{tool.description}</small></span>
                         <select value={permission} onChange={(event) => setToolPermission(connector.id, tool.name, event.target.value as ToolPermissionLevel)}>
                           {(['allow', 'approval', 'block'] as ToolPermissionLevel[]).map((value) => (
-                            <option key={value} value={value} disabled={value === 'allow' && accountRestricts}>{permissionLabels[value]}</option>
+                            <option key={value} value={value} disabled={accountPermission === 'block' ? value !== 'block' : accountPermission === 'approval' && value === 'allow'}>{permissionLabels[value]}</option>
                           ))}
                         </select>
                       </div>
