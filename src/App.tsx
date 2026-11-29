@@ -1465,6 +1465,24 @@ function App() {
     }
   }
 
+  async function listBotThreads(botId: string, offset: number) {
+    return await getJson<{ items: Thread[]; has_more: boolean; next_offset: number }>(
+      `/api/bots/${encodeURIComponent(botId)}/threads?limit=50&offset=${Math.max(0, offset)}`,
+    )
+  }
+
+  async function createBotSession(botId: string): Promise<Thread> {
+    const response = await fetch(`/api/bots/${encodeURIComponent(botId)}/threads`, {
+      method: 'POST',
+      credentials: 'same-origin',
+    })
+    if (!response.ok) await apiError('A new bot session could not be created.', response)
+    const thread = (await response.json()) as Thread
+    setThreads((current) => [thread, ...current.filter((item) => item.thread_id !== thread.thread_id)])
+    navigateThread(thread.thread_id)
+    return thread
+  }
+
   function insertPrompt(prompt: string) {
     setInput(prompt)
     inputRef.current?.focus()
@@ -2629,6 +2647,12 @@ function App() {
         onOpenBot={(bot) => {
           void openBot(bot)
           if (!isLargeScreen) setSidebarOpen(false)
+        }}
+        onListBotThreads={listBotThreads}
+        onCreateBotSession={async (botId) => {
+          const thread = await createBotSession(botId)
+          if (!isLargeScreen) setSidebarOpen(false)
+          return thread
         }}
         sidebarExpanded={sidebarExpanded}
         navigateHome={() => {
