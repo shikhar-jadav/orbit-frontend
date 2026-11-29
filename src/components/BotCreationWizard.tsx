@@ -275,7 +275,7 @@ export function BotCreationWizard({ initialBot, onClose, onSubmit }: Props) {
                     <p className="bot-wizard-muted">Connect this service in Marketplace to discover its individual tools. Access is assigned now and becomes usable after connection.</p>
                   ) : connector.tools.map((tool) => {
                     const key = `${connector.id}:${tool.name}`
-                    const permission = capabilities.tool_permissions[key] || (tool.readOnlyHint ? 'allow' : 'approval')
+                    const permission = capabilities.tool_permissions[key] || connector.tool_permissions?.[tool.name] || (tool.readOnlyHint ? 'allow' : 'approval')
                     return (
                       <div className="bot-wizard-permission-row" key={key}>
                         <span><b>{tool.name}</b><small>{tool.description}</small></span>
