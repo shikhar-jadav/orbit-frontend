@@ -1425,6 +1425,21 @@ function App() {
     navigateThread(thread.thread_id)
   }
 
+  async function updateBot(
+    botId: string,
+    updates: Partial<Pick<BotProfile, 'name' | 'instructions' | 'description' | 'personality'>>,
+  ) {
+    const response = await fetch(`/api/bots/${encodeURIComponent(botId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(updates),
+    })
+    if (!response.ok) await apiError('Bot settings could not be saved.', response)
+    const updated = (await response.json()) as BotProfile
+    setBots((current) => current.map((bot) => bot.id === updated.id ? updated : bot))
+  }
+
   async function openBot(bot: BotProfile) {
     try {
       const latest = await getJson<{ thread: Thread | null }>(`/api/bots/${encodeURIComponent(bot.id)}/threads/latest`)
@@ -2603,6 +2618,7 @@ function App() {
           await createBot(name, instructions)
           if (!isLargeScreen) setSidebarOpen(false)
         }}
+        onUpdateBot={updateBot}
         onOpenBot={(bot) => {
           void openBot(bot)
           if (!isLargeScreen) setSidebarOpen(false)

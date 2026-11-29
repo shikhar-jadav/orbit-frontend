@@ -43,6 +43,10 @@ type ThreadSidebarProps = {
   onPreloadRoutines?: () => void
   bots: BotProfile[]
   onCreateBot: (name: string, instructions: string) => Promise<void>
+  onUpdateBot: (
+    botId: string,
+    updates: Partial<Pick<BotProfile, 'name' | 'instructions' | 'description' | 'personality'>>,
+  ) => Promise<void>
   onOpenBot: (bot: BotProfile) => void
 }
 
@@ -83,6 +87,7 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     onPreloadRoutines,
     bots,
     onCreateBot,
+    onUpdateBot,
     onOpenBot,
   } = props
 
@@ -92,6 +97,13 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
   const [newBotInstructions, setNewBotInstructions] = useState('')
   const [botSaving, setBotSaving] = useState(false)
   const [botError, setBotError] = useState('')
+  const [editingBot, setEditingBot] = useState<BotProfile | null>(null)
+  const [editBotName, setEditBotName] = useState('')
+  const [editBotInstructions, setEditBotInstructions] = useState('')
+  const [editBotDescription, setEditBotDescription] = useState('')
+  const [editBotPersonality, setEditBotPersonality] = useState('')
+  const [editBotSaving, setEditBotSaving] = useState(false)
+  const [editBotError, setEditBotError] = useState('')
   const initials = computeInitials(user.display_name)
 
   useEffect(() => {
@@ -129,6 +141,38 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     } finally {
       setBotSaving(false)
     }
+  }
+
+  async function submitBotSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!editingBot || editBotSaving) return
+    const name = editBotName.trim()
+    const instructions = editBotInstructions.trim()
+    if (!name || !instructions) return
+    setEditBotSaving(true)
+    setEditBotError('')
+    try {
+      await onUpdateBot(editingBot.id, {
+        name,
+        instructions,
+        description: editBotDescription.trim(),
+        personality: editBotPersonality.trim(),
+      })
+      setEditingBot(null)
+    } catch (error) {
+      setEditBotError(error instanceof Error ? error.message : 'Could not save bot settings.')
+    } finally {
+      setEditBotSaving(false)
+    }
+  }
+
+  function openBotSettings(bot: BotProfile) {
+    setEditingBot(bot)
+    setEditBotName(bot.name)
+    setEditBotInstructions(bot.instructions)
+    setEditBotDescription(bot.description || '')
+    setEditBotPersonality(bot.personality || '')
+    setEditBotError('')
   }
 
   return (
@@ -230,10 +274,21 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
           </div>
           <div className="bot-list">
             {bots.map((bot) => (
-              <button type="button" className="bot-row" key={bot.id} onClick={() => onOpenBot(bot)} title={bot.name}>
-                <Icon name="sparkles" size={15} />
-                <span>{bot.name}</span>
-              </button>
+              <div className="bot-row-wrap" key={bot.id}>
+                <button type="button" className="bot-row" onClick={() => onOpenBot(bot)} title={bot.name}>
+                  <Icon name="sparkles" size={15} />
+                  <span>{bot.name}</span>
+                </button>
+                <button
+                  type="button"
+                  className="bot-edit-button"
+                  onClick={() => openBotSettings(bot)}
+                  title={`Edit ${bot.name} settings`}
+                  aria-label={`Edit ${bot.name} settings`}
+                >
+                  <Icon name="edit" size={13} />
+                </button>
+              </div>
             ))}
             {!bots.length && <p className="empty-bots">Your bots will appear here.</p>}
           </div>
@@ -537,6 +592,44 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
             </Tooltip>
           </div>
         </aside>
+      )}
+      {editingBot && (
+        <div className="bot-modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !editBotSaving) setEditingBot(null)
+        }}>
+          <form className="bot-create-modal" role="dialog" aria-modal="true" aria-labelledby="bot-settings-title" onSubmit={(event) => void submitBotSettings(event)}>
+            <div className="bot-modal-heading">
+              <div>
+                <h2 id="bot-settings-title">Bot settings</h2>
+                <p>Update this bot's identity and standing instructions.</p>
+              </div>
+              <button type="button" className="bot-modal-close" onClick={() => setEditingBot(null)} disabled={editBotSaving} aria-label="Close">
+                <Icon name="close" size={17} />
+              </button>
+            </div>
+            <label className="bot-form-field">
+              <span>Name</span>
+              <input autoFocus value={editBotName} onChange={(event) => setEditBotName(event.target.value)} maxLength={60} required />
+            </label>
+            <label className="bot-form-field">
+              <span>Description</span>
+              <input value={editBotDescription} onChange={(event) => setEditBotDescription(event.target.value)} placeholder="What is this bot responsible for?" maxLength={240} />
+            </label>
+            <label className="bot-form-field">
+              <span>Personality and working style</span>
+              <textarea value={editBotPersonality} onChange={(event) => setEditBotPersonality(event.target.value)} placeholder="Tone, communication style and preferred approach..." maxLength={4000} rows={3} />
+            </label>
+            <label className="bot-form-field">
+              <span>Instructions</span>
+              <textarea value={editBotInstructions} onChange={(event) => setEditBotInstructions(event.target.value)} maxLength={12000} rows={6} required />
+            </label>
+            {editBotError && <p className="bot-modal-error" role="alert">{editBotError}</p>}
+            <div className="bot-modal-actions">
+              <button type="button" className="bot-modal-cancel" onClick={() => setEditingBot(null)} disabled={editBotSaving}>Cancel</button>
+              <button type="submit" className="bot-modal-submit" disabled={editBotSaving || !editBotName.trim() || !editBotInstructions.trim()}>{editBotSaving ? 'Saving…' : 'Save changes'}</button>
+            </div>
+          </form>
+        </div>
       )}
       {createBotOpen && (
         <div className="bot-modal-backdrop" role="presentation" onMouseDown={(event) => {
