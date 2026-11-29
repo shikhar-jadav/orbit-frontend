@@ -98,6 +98,7 @@ function getToolLabel(
     run_workspace_code: 'Executing workspace code...',
     create_artifact: 'Generating artifact deliverable...',
     search_available_tools: 'Searching available tools...',
+    tavily_search: 'Searching the web...',
     ask_question: 'Asking question...',
   }
   const doneLabels: Record<string, string> = {
@@ -111,6 +112,7 @@ function getToolLabel(
     run_workspace_code: 'Executed workspace code',
     create_artifact: 'Generated an artifact deliverable',
     search_available_tools: 'Searched available tools',
+    tavily_search: 'Searched the web',
     ask_question: 'Asked question',
   }
   if (isRunning && runningLabels[name]) return runningLabels[name]
