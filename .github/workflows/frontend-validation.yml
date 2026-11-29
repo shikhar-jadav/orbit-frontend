@@ -2,11 +2,9 @@ name: Frontend validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, security/approval-vault-hardening]
   pull_request:
     branches: [main]
-  push:
-    branches: [security/approval-vault-hardening]
   workflow_dispatch:
 
 permissions:
