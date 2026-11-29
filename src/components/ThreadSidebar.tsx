@@ -49,6 +49,11 @@ type ThreadSidebarProps = {
     updates: Partial<Pick<BotProfile, 'name' | 'instructions' | 'description' | 'personality' | 'capabilities'>>,
   ) => Promise<void>
   onOpenBot: (bot: BotProfile) => void
+  onListBotThreads: (
+    botId: string,
+    offset: number,
+  ) => Promise<{ items: Thread[]; has_more: boolean; next_offset: number }>
+  onCreateBotSession: (botId: string) => Promise<Thread>
 }
 
 export function ThreadSidebar(props: ThreadSidebarProps) {
@@ -90,6 +95,8 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     onCreateBot,
     onUpdateBot,
     onOpenBot,
+    onListBotThreads,
+    onCreateBotSession,
   } = props
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -102,6 +109,12 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
   const [editBotPersonality, setEditBotPersonality] = useState('')
   const [editBotSaving, setEditBotSaving] = useState(false)
   const [editBotError, setEditBotError] = useState('')
+  const [expandedBotIds, setExpandedBotIds] = useState<Record<string, boolean>>({})
+  const [botSessions, setBotSessions] = useState<Record<string, Thread[]>>({})
+  const [botSessionOffsets, setBotSessionOffsets] = useState<Record<string, number>>({})
+  const [botSessionHasMore, setBotSessionHasMore] = useState<Record<string, boolean>>({})
+  const [loadingBotSessions, setLoadingBotSessions] = useState<Record<string, boolean>>({})
+  const [botSessionErrors, setBotSessionErrors] = useState<Record<string, string>>({})
   const initials = computeInitials(user.display_name)
 
   useEffect(() => {
@@ -151,6 +164,54 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     setEditBotDescription(bot.description || '')
     setEditBotPersonality(bot.personality || '')
     setEditBotError('')
+  }
+
+  async function loadBotSessions(botId: string, offset = 0, append = false) {
+    setLoadingBotSessions((current) => ({ ...current, [botId]: true }))
+    setBotSessionErrors((current) => ({ ...current, [botId]: '' }))
+    try {
+      const result = await onListBotThreads(botId, offset)
+      setBotSessions((current) => ({
+        ...current,
+        [botId]: append
+          ? [...(current[botId] || []), ...result.items.filter((item) => !(current[botId] || []).some((existing) => existing.thread_id === item.thread_id))]
+          : result.items,
+      }))
+      setBotSessionOffsets((current) => ({ ...current, [botId]: result.next_offset }))
+      setBotSessionHasMore((current) => ({ ...current, [botId]: result.has_more }))
+    } catch (error) {
+      setBotSessionErrors((current) => ({
+        ...current,
+        [botId]: error instanceof Error ? error.message : 'Could not load this bot’s sessions.',
+      }))
+    } finally {
+      setLoadingBotSessions((current) => ({ ...current, [botId]: false }))
+    }
+  }
+
+  async function toggleBotSessions(botId: string) {
+    const willExpand = !expandedBotIds[botId]
+    setExpandedBotIds((current) => ({ ...current, [botId]: willExpand }))
+    if (willExpand && !Object.prototype.hasOwnProperty.call(botSessions, botId)) {
+      await loadBotSessions(botId)
+    }
+  }
+
+  async function createBotSession(botId: string) {
+    setBotSessionErrors((current) => ({ ...current, [botId]: '' }))
+    try {
+      const thread = await onCreateBotSession(botId)
+      setBotSessions((current) => ({
+        ...current,
+        [botId]: [thread, ...(current[botId] || []).filter((item) => item.thread_id !== thread.thread_id)],
+      }))
+      setExpandedBotIds((current) => ({ ...current, [botId]: true }))
+    } catch (error) {
+      setBotSessionErrors((current) => ({
+        ...current,
+        [botId]: error instanceof Error ? error.message : 'Could not create a new session.',
+      }))
+    }
   }
 
   return (
@@ -250,23 +311,78 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
             </button>
           </div>
           <div className="bot-list">
-            {bots.map((bot) => (
-              <div className="bot-row-wrap" key={bot.id}>
-                <button type="button" className="bot-row" onClick={() => onOpenBot(bot)} title={bot.name}>
-                  <Icon name="sparkles" size={15} />
-                  <span>{bot.name}</span>
-                </button>
-                <button
-                  type="button"
-                  className="bot-edit-button"
-                  onClick={() => openBotSettings(bot)}
-                  title={`Edit ${bot.name} settings`}
-                  aria-label={`Edit ${bot.name} settings`}
-                >
-                  <Icon name="edit" size={13} />
-                </button>
-              </div>
-            ))}
+            {bots.map((bot) => {
+              const expanded = Boolean(expandedBotIds[bot.id])
+              const sessions = botSessions[bot.id] || []
+              return (
+                <div className="bot-entry" key={bot.id}>
+                  <div className="bot-row-wrap">
+                    <button type="button" className="bot-row" onClick={() => onOpenBot(bot)} title={`Open latest ${bot.name} session`}>
+                      <Icon name="sparkles" size={15} />
+                      <span>{bot.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`bot-sessions-toggle ${expanded ? 'expanded' : ''}`}
+                      onClick={() => void toggleBotSessions(bot.id)}
+                      title={expanded ? 'Hide sessions' : 'Show sessions'}
+                      aria-label={`${expanded ? 'Hide' : 'Show'} ${bot.name} sessions`}
+                      aria-expanded={expanded}
+                    >
+                      <Icon name="chevronRight" size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="bot-edit-button"
+                      onClick={() => openBotSettings(bot)}
+                      title={`Edit ${bot.name} settings`}
+                      aria-label={`Edit ${bot.name} settings`}
+                    >
+                      <Icon name="edit" size={13} />
+                    </button>
+                  </div>
+                  {expanded && (
+                    <div className="bot-session-list">
+                      <button
+                        type="button"
+                        className="bot-session-new"
+                        onClick={() => void createBotSession(bot.id)}
+                      >
+                        <Icon name="plus" size={12} />
+                        <span>New session</span>
+                      </button>
+                      {loadingBotSessions[bot.id] && <p className="bot-session-status">Loading sessions…</p>}
+                      {botSessionErrors[bot.id] && <p className="bot-session-error" role="alert">{botSessionErrors[bot.id]}</p>}
+                      {sessions.map((session) => (
+                        <button
+                          type="button"
+                          key={session.thread_id}
+                          className={`bot-session-row ${session.thread_id === activeThreadId ? 'selected' : ''}`}
+                          onClick={() => navigateThread(session.thread_id)}
+                          title={session.preview?.trim() || session.title || 'New session'}
+                        >
+                          <Icon name="chat" size={12} />
+                          <span>{session.preview?.trim() || (session.message_count > 0 ? session.title : 'New session')}</span>
+                        </button>
+                      ))}
+                      {!loadingBotSessions[bot.id] && !botSessionErrors[bot.id] && !sessions.length && (
+                        <p className="bot-session-status">No sessions yet. Start a new one.</p>
+                      )}
+                      {botSessionHasMore[bot.id] && (
+                        <button
+                          type="button"
+                          className="bot-session-load-more"
+                          disabled={Boolean(loadingBotSessions[bot.id])}
+                          onClick={() => void loadBotSessions(bot.id, botSessionOffsets[bot.id] || 0, true)}
+                        >
+                          {loadingBotSessions[bot.id] ? 'Loading…' : 'Load more'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
             {!bots.length && <p className="empty-bots">Your bots will appear here.</p>}
           </div>
           <div className="sidebar-section-divider">
