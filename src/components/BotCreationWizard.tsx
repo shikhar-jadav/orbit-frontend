@@ -275,12 +275,21 @@ export function BotCreationWizard({ initialBot, onClose, onSubmit }: Props) {
                     <p className="bot-wizard-muted">Connect this service in Marketplace to discover its individual tools. Access is assigned now and becomes usable after connection.</p>
                   ) : connector.tools.map((tool) => {
                     const key = `${connector.id}:${tool.name}`
-                    const permission = capabilities.tool_permissions[key] || connector.tool_permissions?.[tool.name] || (tool.readOnlyHint ? 'allow' : 'approval')
+                    const accountPermission = connector.tool_permissions?.[tool.name]
+                    const botPermission = capabilities.tool_permissions[key]
+                    const permission: ToolPermissionLevel = accountPermission === 'block'
+                      ? 'block'
+                      : accountPermission === 'approval' && botPermission === 'allow'
+                        ? 'approval'
+                        : botPermission || accountPermission || (tool.readOnlyHint ? 'allow' : 'approval')
+                    const accountRestricts = accountPermission === 'block' || accountPermission === 'approval'
                     return (
                       <div className="bot-wizard-permission-row" key={key}>
                         <span><b>{tool.name}</b><small>{tool.description}</small></span>
                         <select value={permission} onChange={(event) => setToolPermission(connector.id, tool.name, event.target.value as ToolPermissionLevel)}>
-                          {(['allow', 'approval', 'block'] as ToolPermissionLevel[]).map((value) => <option key={value} value={value}>{permissionLabels[value]}</option>)}
+                          {(['allow', 'approval', 'block'] as ToolPermissionLevel[]).map((value) => (
+                            <option key={value} value={value} disabled={value === 'allow' && accountRestricts}>{permissionLabels[value]}</option>
+                          ))}
                         </select>
                       </div>
                     )
