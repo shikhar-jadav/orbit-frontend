@@ -403,6 +403,7 @@ export type MarketplaceConnector = {
   personal_connector_id?: string | null
   tool_count?: number | null
   tools?: McpToolDefinition[]
+  tool_permissions?: Record<string, ToolPermissionLevel>
   connect_error?: string | null
   setup_instructions?: string | null
 }
