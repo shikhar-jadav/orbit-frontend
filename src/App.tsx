@@ -5,6 +5,7 @@ import './OrbitDesign.css'
 import { Icon } from './components/Icon'
 import { ThreadSidebar } from './components/ThreadSidebar'
 import { ChatWorkspace } from './components/ChatWorkspace'
+import { BotWorkspaceView } from './components/BotWorkspaceView'
 import { ModernDialog } from './components/ModernDialog'
 import type { CanvasItem } from './components/UniversalCanvas'
 import { AuthScreen, type AuthViewMode } from './components/AuthScreen'
@@ -443,6 +444,8 @@ function App() {
   const [threads, setThreads] = useState<Thread[]>([])
   const [bots, setBots] = useState<BotProfile[]>([])
   const [activeBotId, setActiveBotId] = useState<string | null>(null)
+  const [botHomeId, setBotHomeId] = useState<string | null>(null)
+  const [requestedBotAction, setRequestedBotAction] = useState<{ botId: string; mode: 'settings' | 'capabilities'; nonce: number } | null>(null)
   const [hasMoreThreads, setHasMoreThreads] = useState(false)
   const [loadingMoreThreads, setLoadingMoreThreads] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
@@ -1013,6 +1016,7 @@ function App() {
     window.history.pushState({}, '', '/')
     setActiveThreadId(null)
     setActiveBotId(null)
+    setBotHomeId(null)
     setPendingRoutineExecution(null)
     setSettingsPage(false)
     setMarketplacePage(false)
@@ -1272,6 +1276,7 @@ function App() {
     }
     window.history.pushState({}, '', `/c/${encodeURIComponent(threadId)}`)
     setActiveThreadId(threadId)
+    setBotHomeId(null)
     setSettingsPage(false)
     setMarketplacePage(false)
     setError('')
@@ -1483,6 +1488,8 @@ function App() {
     if (!response.ok) await apiError('A new bot session could not be created.', response)
     const thread = (await response.json()) as Thread
     setThreads((current) => [thread, ...current.filter((item) => item.thread_id !== thread.thread_id)])
+    setActiveBotId(botId)
+    setBotHomeId(null)
     navigateThread(thread.thread_id)
     return thread
   }
@@ -1552,7 +1559,7 @@ function App() {
   }
 
   const sendMessage = useCallback(
-    async (event?: FormEvent, contentOverride?: string) => {
+    async (event?: FormEvent, contentOverride?: string, threadIdOverride?: string) => {
       event?.preventDefault()
       const content = (contentOverride ?? input).trim()
       const filesToSend = attachments
@@ -1615,7 +1622,7 @@ function App() {
       setInput('')
       setAttachments([])
       let currentMessages = messages
-      let threadId = activeThreadId
+      let threadId = threadIdOverride ?? activeThreadId
       let messageAdded = false
       const optimisticMessageId = `user-${Date.now()}`
       const assistantId = `assistant-${Date.now()}`
@@ -2650,15 +2657,10 @@ function App() {
         }}
         onUpdateBot={updateBot}
         onOpenBot={(bot) => {
-          void openBot(bot)
+          openBot(bot)
           if (!isLargeScreen) setSidebarOpen(false)
         }}
-        onListBotThreads={listBotThreads}
-        onCreateBotSession={async (botId) => {
-          const thread = await createBotSession(botId)
-          if (!isLargeScreen) setSidebarOpen(false)
-          return thread
-        }}
+        requestedBotAction={requestedBotAction}
         sidebarExpanded={sidebarExpanded}
         navigateHome={() => {
           navigateHome()
@@ -2901,6 +2903,26 @@ function App() {
         ) : (
           <div className={`workspace-split-container ${activeCanvas ? 'canvas-open' : ''}`}>
             <div className="workspace-chat-pane">
+              {botHomeId && bots.some((b) => b.id === botHomeId) ? (
+                <BotWorkspaceView
+                  bot={bots.find((b) => b.id === botHomeId)!}
+                  onListBotThreads={listBotThreads}
+                  onOpenSession={(tid) => {
+                    setActiveBotId(botHomeId)
+                    setBotHomeId(null)
+                    navigateThread(tid)
+                  }}
+                  onStartNewSession={async (bid, initialPrompt) => {
+                    const newThread = await createBotSession(bid)
+                    if (initialPrompt) {
+                      await sendMessage(undefined, initialPrompt, newThread.thread_id)
+                    }
+                  }}
+                  onEditBot={(b) => setRequestedBotAction({ botId: b.id, mode: 'settings', nonce: Date.now() })}
+                  onOpenCapabilities={(b) => setRequestedBotAction({ botId: b.id, mode: 'capabilities', nonce: Date.now() })}
+                  sendShortcut={userPreferences.send_shortcut}
+                />
+              ) : (
               <ChatWorkspace
                 loadingThread={loadingThread}
                 messages={messages}
@@ -2958,7 +2980,12 @@ function App() {
                 }}
                 activeBot={bots.find((b) => b.id === activeBotId) ?? null}
                 onNewBotSession={activeBotId ? () => void createBotSession(activeBotId) : undefined}
+                onOpenBotHome={activeBotId ? () => {
+                  const target = bots.find((b) => b.id === activeBotId)
+                  if (target) openBot(target)
+                } : undefined}
               />
+              )}
             </div>
 
             {activeCanvas && (

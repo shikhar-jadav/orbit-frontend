@@ -61,6 +61,7 @@ type ChatWorkspaceProps = {
   onBrowseSkills?: () => void
   activeBot?: BotProfile | null
   onNewBotSession?: () => void
+  onOpenBotHome?: () => void
 }
 
 function formatToolName(name: string) {
@@ -240,6 +241,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
   const {
     activeBot = null,
     onNewBotSession,
+    onOpenBotHome,
     loadingThread,
     messages,
     hasOlderMessages,
@@ -631,6 +633,17 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                   </div>
                 </div>
                 <div className="bot-workspace-actions">
+                  {onOpenBotHome && (
+                    <button
+                      type="button"
+                      className="bot-workspace-btn"
+                      onClick={onOpenBotHome}
+                      title={`View all ${activeBot.name} sessions & instructions`}
+                    >
+                      <Icon name="chevronLeft" size={13} />
+                      <span>All sessions</span>
+                    </button>
+                  )}
                   {onNewBotSession && (
                     <button
                       type="button"
