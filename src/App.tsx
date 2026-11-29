@@ -1487,7 +1487,6 @@ function App() {
     })
     if (!response.ok) await apiError('A new bot session could not be created.', response)
     const thread = (await response.json()) as Thread
-    setThreads((current) => [thread, ...current.filter((item) => item.thread_id !== thread.thread_id)])
     setActiveBotId(botId)
     setBotHomeId(null)
     navigateThread(thread.thread_id)
