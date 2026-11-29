@@ -442,6 +442,7 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [threads, setThreads] = useState<Thread[]>([])
   const [bots, setBots] = useState<BotProfile[]>([])
+  const [activeBotId, setActiveBotId] = useState<string | null>(null)
   const [hasMoreThreads, setHasMoreThreads] = useState(false)
   const [loadingMoreThreads, setLoadingMoreThreads] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
@@ -990,6 +991,7 @@ function App() {
       setMarketplacePage(route.marketplace)
       setError('')
       if (!route.threadId) {
+        setActiveBotId(null)
         setMessages([])
         setHasOlderMessages(false)
         setAttachments([])
@@ -1010,6 +1012,7 @@ function App() {
     }
     window.history.pushState({}, '', '/')
     setActiveThreadId(null)
+    setActiveBotId(null)
     setPendingRoutineExecution(null)
     setSettingsPage(false)
     setMarketplacePage(false)
@@ -1096,6 +1099,7 @@ function App() {
     )
       .then((data) => {
         if (!active) return
+        setActiveBotId(data.thread?.bot_id ?? null)
         setMessages(data.messages)
         setHasOlderMessages(data.has_more_messages)
       })
@@ -2639,6 +2643,7 @@ function App() {
       <ThreadSidebar
         user={currentUser}
         bots={bots}
+        activeBotId={activeBotId}
         onCreateBot={async (name, instructions, description, personality, capabilities) => {
           await createBot(name, instructions, description, personality, capabilities)
           if (!isLargeScreen) setSidebarOpen(false)
@@ -2951,6 +2956,8 @@ function App() {
                   setMarketplaceInitialTab('skills')
                   navigateMarketplace()
                 }}
+                activeBot={bots.find((b) => b.id === activeBotId) ?? null}
+                onNewBotSession={activeBotId ? () => void createBotSession(activeBotId) : undefined}
               />
             </div>
 

@@ -12,7 +12,7 @@ import { WorkspaceFileWidget } from './WorkspaceFileWidget'
 import { HumanInTheLoopCard } from './HumanInTheLoopCard'
 import { deduplicateMessageParts, extractRemainingMessageText } from './messagePartUtils'
 import { RoutineSetupCard, ProactiveAlertCard } from './ProactiveChatCards'
-import type { Message, Thread, ToolEvent, HITLCardRequest, HITLSubmission } from './types'
+import type { BotProfile, Message, Thread, ToolEvent, HITLCardRequest, HITLSubmission } from './types'
 import type { CanvasItem } from './UniversalCanvas'
 import './ChatWorkspace.css'
 
@@ -59,6 +59,8 @@ type ChatWorkspaceProps = {
   onBrowseConnectors?: () => void
   onOpenSkills?: () => void
   onBrowseSkills?: () => void
+  activeBot?: BotProfile | null
+  onNewBotSession?: () => void
 }
 
 function formatToolName(name: string) {
@@ -236,6 +238,8 @@ function parseHistoricalProactiveCard(content: string, createdAt?: string) {
 
 export function ChatWorkspace(props: ChatWorkspaceProps) {
   const {
+    activeBot = null,
+    onNewBotSession,
     loadingThread,
     messages,
     hasOlderMessages,
@@ -370,7 +374,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
             <span className="composer-plus-menu-icon"><Icon name="sparkles" size={17} /></span>
             <span className="composer-plus-menu-copy">
               <strong>Manage skills</strong>
-              <small>Customize what Orbit can do</small>
+              <small>Customize what {activeBot ? activeBot.name : 'Orbit'} can do</small>
             </span>
             <Icon name="chevronRight" size={14} className="composer-plus-menu-arrow" />
           </button>
@@ -605,8 +609,42 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
     )
   }
 
+  const botCaps = activeBot?.capabilities
+  const botBuiltinCount = Array.isArray(botCaps?.builtin_tools) ? botCaps.builtin_tools.length : 0
+  const botConnectorCount = Array.isArray(botCaps?.connector_ids) ? botCaps.connector_ids.length : 0
+  const botSkillCount = Array.isArray(botCaps?.skill_ids) ? botCaps.skill_ids.length : 0
+
   return (
           <div className={`chat-layout ${!loadingThread && !messages.length ? 'empty-chat' : ''}`}>
+            {activeBot && (
+              <div className="bot-workspace-banner" role="region" aria-label={`${activeBot.name} workspace`}>
+                <div className="bot-workspace-identity">
+                  <span className="bot-workspace-avatar" aria-hidden="true">
+                    <Icon name="sparkles" size={15} />
+                  </span>
+                  <div className="bot-workspace-copy">
+                    <div className="bot-workspace-title-row">
+                      <strong>{activeBot.name}</strong>
+                      <span className="bot-workspace-pill">Isolated Workspace &amp; Memory</span>
+                    </div>
+                    {activeBot.description && <p>{activeBot.description}</p>}
+                  </div>
+                </div>
+                <div className="bot-workspace-actions">
+                  {onNewBotSession && (
+                    <button
+                      type="button"
+                      className="bot-workspace-btn"
+                      onClick={onNewBotSession}
+                      title={`Start a new ${activeBot.name} session`}
+                    >
+                      <Icon name="plus" size={13} />
+                      <span>New session</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             <div className="chat-scroll" ref={scrollRef}>
               {loadingThread ? (
                 <div className="loading-history" role="status" aria-live="polite" aria-label="Loading conversation">
@@ -1054,8 +1092,26 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
               ) : (
                 <div className="empty-hero">
                   <div className="empty-heading">
-                    <h1>Where knowledge begins</h1>
-                    <p>Ask questions, generate interactive Generative UI widgets, or build declarative A2UI canvases.</p>
+                    {activeBot ? (
+                      <>
+                        <div className="bot-empty-pill-row">
+                          <span className="bot-workspace-pill">Independent Bot</span>
+                          {botBuiltinCount > 0 && <span className="bot-cap-pill">{botBuiltinCount} tools</span>}
+                          {botConnectorCount > 0 && <span className="bot-cap-pill">{botConnectorCount} connectors</span>}
+                          {botSkillCount > 0 && <span className="bot-cap-pill">{botSkillCount} skills</span>}
+                        </div>
+                        <h1>{activeBot.name}</h1>
+                        <p>
+                          {activeBot.description?.trim()
+                            || `Start a new session with ${activeBot.name}. Memory, workspace files, and tools are isolated to this bot.`}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <h1>Where knowledge begins</h1>
+                        <p>Ask questions, generate interactive Generative UI widgets, or build declarative A2UI canvases.</p>
+                      </>
+                    )}
                   </div>
                   <div className="empty-composer-slot">
                     {hitlRequest && (
@@ -1095,6 +1151,10 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                         placeholder={
                           hitlRequest
                             ? '+ Or reply directly...'
+                            : activeBot
+                            ? (sendShortcut === 'ctrl_enter'
+                              ? `Message ${activeBot.name}... (Ctrl+Enter to send)`
+                              : `Message ${activeBot.name}...`)
                             : sendShortcut === 'ctrl_enter'
                             ? 'Ask anything... (Ctrl+Enter to send)'
                             : 'Ask anything...'

@@ -43,6 +43,7 @@ type ThreadSidebarProps = {
   onPreloadMarketplace?: () => void
   onPreloadRoutines?: () => void
   bots: BotProfile[]
+  activeBotId?: string | null
   onCreateBot: (name: string, instructions: string, description: string, personality: string, capabilities: BotCapabilities) => Promise<void>
   onUpdateBot: (
     botId: string,
@@ -92,6 +93,7 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     onPreloadMarketplace,
     onPreloadRoutines,
     bots,
+    activeBotId = null,
     onCreateBot,
     onUpdateBot,
     onOpenBot,
@@ -115,6 +117,14 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
   const [botSessionHasMore, setBotSessionHasMore] = useState<Record<string, boolean>>({})
   const [loadingBotSessions, setLoadingBotSessions] = useState<Record<string, boolean>>({})
   const [botSessionErrors, setBotSessionErrors] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    if (!activeBotId) return
+    setExpandedBotIds((current) => (current[activeBotId] ? current : { ...current, [activeBotId]: true }))
+    if (!Object.prototype.hasOwnProperty.call(botSessions, activeBotId) && !loadingBotSessions[activeBotId]) {
+      void loadBotSessions(activeBotId)
+    }
+  }, [activeBotId]) // eslint-disable-line react-hooks/exhaustive-deps
   const initials = computeInitials(user.display_name)
 
   useEffect(() => {
@@ -317,7 +327,7 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
               return (
                 <div className="bot-entry" key={bot.id}>
                   <div className="bot-row-wrap">
-                    <button type="button" className="bot-row" onClick={() => onOpenBot(bot)} title={`Open latest ${bot.name} session`}>
+                    <button type="button" className={`bot-row ${activeBotId === bot.id ? 'selected' : ''}`} onClick={() => onOpenBot(bot)} title={`Open latest ${bot.name} session`}>
                       <Icon name="sparkles" size={15} />
                       <span>{bot.name}</span>
                     </button>

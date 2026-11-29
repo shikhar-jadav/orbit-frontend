@@ -68,6 +68,7 @@ export type Thread = {
   parent_title?: string | null
   branch_from_message_id?: string | number | null
   branch_label?: string | null
+  bot_id?: string | null
 }
 
 export type SidebarThread = Thread & { depth: number }
