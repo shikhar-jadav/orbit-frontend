@@ -31,7 +31,7 @@ jobs:
         run: npm run build
 
       - name: Lint changed bot UI files
-        run: npx eslint src/App.tsx src/components/ThreadSidebar.tsx src/components/BotCreationWizard.tsx src/components/types.ts
+        run: npx eslint src/App.tsx src/components/ThreadSidebar.tsx src/components/BotCreationWizard.tsx src/components/BotWorkspaceView.tsx src/components/ProactiveRoutinesModal.tsx src/components/types.ts
 
       - name: Full frontend lint on pull requests
         if: github.event_name == 'pull_request'
