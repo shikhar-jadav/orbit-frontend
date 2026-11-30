@@ -123,7 +123,7 @@ export type UserPreferences = {
   appearance: 'dark' | 'midnight'
 }
 
-export type SettingsSection = 'general' | 'appearance' | 'account' | 'capabilities' | 'integrations'
+export type SettingsSection = 'general' | 'appearance' | 'account' | 'security' | 'capabilities' | 'integrations'
 
 export type PersonalSkillFile = {
   filename: string
