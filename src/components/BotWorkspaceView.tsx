@@ -84,8 +84,11 @@ export function BotWorkspaceView({
   )
 
   useEffect(() => {
-    setPrompt('')
-    void loadSessions(0, false)
+    const timer = window.setTimeout(() => {
+      setPrompt('')
+      void loadSessions(0, false)
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [bot.id, loadSessions])
 
   const loadApprovals = useCallback(async () => {
@@ -104,9 +107,12 @@ export function BotWorkspaceView({
   }, [bot.id])
 
   useEffect(() => {
-    void loadApprovals()
+    const initialTimer = window.setTimeout(() => void loadApprovals(), 0)
     const timer = window.setInterval(() => void loadApprovals(), 10000)
-    return () => window.clearInterval(timer)
+    return () => {
+      window.clearTimeout(initialTimer)
+      window.clearInterval(timer)
+    }
   }, [loadApprovals])
 
   async function resolveApproval(approval: PendingBotApproval, action: 'approve' | 'decline', alwaysAllow = false) {
