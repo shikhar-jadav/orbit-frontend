@@ -10,7 +10,8 @@ type PendingBotApproval = {
   connector_id?: string | null
   action_summary: string
   risk_level: string
-  status: 'pending' | 'interrupted' | 'approved' | 'rejected' | string
+  status: 'pending' | 'interrupted' | 'approved' | 'rejected' | 'execution_uncertain' | string
+  execution_state?: string | null
   details?: Record<string, unknown>
   decision?: Record<string, unknown>
   created_at?: string
@@ -59,6 +60,7 @@ export function BotWorkspaceView({
   const [approvals, setApprovals] = useState<PendingBotApproval[]>([])
   const [approvalBusy, setApprovalBusy] = useState<string | null>(null)
   const [approvalError, setApprovalError] = useState('')
+  const [approvalNotice, setApprovalNotice] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
 
   const loadSessions = useCallback(
@@ -93,7 +95,7 @@ export function BotWorkspaceView({
       const data = await response.json() as { approvals?: PendingBotApproval[] }
       setApprovals((data.approvals || []).filter((item) =>
         String(item.details?.bot_id || '') === bot.id &&
-        (item.status === 'pending' || item.status === 'interrupted')
+        (item.status === 'pending' || item.status === 'interrupted' || item.status === 'execution_uncertain')
       ))
       setApprovalError('')
     } catch (err) {
@@ -127,6 +129,9 @@ export function BotWorkspaceView({
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(String(data.detail || 'Could not resolve this approval.'))
       setApprovals((current) => current.filter((item) => item.id !== approval.id))
+      setApprovalNotice(data.queued
+        ? 'Approval saved. Orbit is restoring the original routine execution.'
+        : 'Approval submitted. Orbit is continuing the original execution.')
     } catch (err) {
       setApprovalError(err instanceof Error ? err.message : 'Could not resolve this approval.')
       void loadApprovals()
@@ -233,21 +238,25 @@ export function BotWorkspaceView({
           </div>
         </form>
 
-        {approvals.length > 0 || approvalError ? (
+        {approvals.length > 0 || approvalError || approvalNotice ? (
           <section className="bot-hub-panel bot-hub-approvals" aria-label={`${bot.name} pending approvals`}>
             <div className="bot-hub-panel-header">
               <h2>Pending approvals</h2>
               <span className="bot-hub-approval-count">{approvals.length}</span>
             </div>
             {approvalError && <p className="bot-hub-error" role="alert">{approvalError}</p>}
+            {approvalNotice && <p className="bot-hub-approval-notice" role="status">{approvalNotice}</p>}
             {approvals.map((approval) => (
               <article className="bot-hub-approval-card" key={approval.id}>
                 <div className="bot-hub-approval-copy">
                   <strong>{approval.action_summary || `Run ${approval.tool_name}`}</strong>
-                  <span>{approval.tool_name} · {approval.risk_level} risk · {approval.status === 'interrupted' ? 'Expired' : 'Waiting for you'}</span>
+                  <span>{approval.tool_name} · {approval.risk_level} risk · {approval.status === 'execution_uncertain' ? 'Needs verification' : approval.status === 'interrupted' ? 'Expired' : 'Waiting for you'}</span>
                   {typeof approval.details?.routine_name === 'string' && <small>Routine: {approval.details.routine_name}</small>}
                   {approval.status === 'interrupted' && (
-                    <small role="status">The backend restarted before approval was completed. This action was not run. Start the task again to retry it.</small>
+                    <small role="status">This approval was interrupted before a durable checkpoint was available. The action was not resumed.</small>
+                  )}
+                  {approval.status === 'execution_uncertain' && (
+                    <small role="alert">The backend stopped while this external action was running. Orbit did not replay it. Verify the connected service before trying again.</small>
                   )}
                 </div>
                 {approval.status === 'pending' ? (

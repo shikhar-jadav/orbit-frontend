@@ -1588,7 +1588,7 @@ export const ProactiveRoutinesModal: React.FC<Props> = ({
                                 </time>
                               </span>
                               <span className={'routine-run-status ' + run.status.toLowerCase()}>
-                                {run.status}
+                                {run.status === 'needs_attention' ? 'Needs verification' : run.status}
                               </span>
                               <Icon name="chevronRight" size={12} />
                             </button>

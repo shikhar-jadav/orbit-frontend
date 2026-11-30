@@ -574,6 +574,7 @@ function App() {
   }>>([])
   const [backgroundApprovalBusy, setBackgroundApprovalBusy] = useState<string | null>(null)
   const [backgroundApprovalError, setBackgroundApprovalError] = useState('')
+  const [backgroundApprovalNotice, setBackgroundApprovalNotice] = useState('')
 
   useEffect(() => {
     if (!currentUser) { setBackgroundApprovals([]); return }
@@ -623,6 +624,9 @@ function App() {
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(String(data.detail || 'Could not resolve this approval.'))
       setBackgroundApprovals((current) => current.filter((item) => item.id !== approval.id))
+      setBackgroundApprovalNotice(data.queued
+        ? 'Approval saved. Orbit is restoring the original routine execution.'
+        : 'Approval submitted. Orbit is continuing the original execution.')
     } catch (error) {
       setBackgroundApprovalError(error instanceof Error ? error.message : 'Could not resolve this approval.')
     } finally { setBackgroundApprovalBusy(null) }
@@ -2813,8 +2817,9 @@ function App() {
 
       {/* -------------------- MAIN PANEL -------------------- */}
       <main className="main-panel">
-        {backgroundApprovals.length > 0 && !settingsPage && !marketplacePage && (
+        {(backgroundApprovals.length > 0 || backgroundApprovalNotice) && !settingsPage && !marketplacePage && (
           <section className="global-approval-inbox" aria-label="Pending background approvals">
+            {backgroundApprovalNotice && <p className="global-approval-notice" role="status">{backgroundApprovalNotice}</p>}
             <div className="global-approval-heading">
               <strong>Orbit needs your approval</strong>
               <span>{backgroundApprovals.length}</span>
