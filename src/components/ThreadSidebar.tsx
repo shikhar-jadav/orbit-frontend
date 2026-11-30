@@ -112,7 +112,8 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
   const [editBotDescription, setEditBotDescription] = useState('')
   const [editBotPersonality, setEditBotPersonality] = useState('')
   const [editBotSaving, setEditBotSaving] = useState(false)
-  const [editBotError, setEditBotError] = useState('')\n  const [editBotDeleting, setEditBotDeleting] = useState(false)
+  const [editBotError, setEditBotError] = useState('')
+  const [editBotDeleting, setEditBotDeleting] = useState(false)
   useEffect(() => {
     if (!requestedBotAction) return
     const target = bots.find((b) => b.id === requestedBotAction.botId)
