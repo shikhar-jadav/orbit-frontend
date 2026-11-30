@@ -132,6 +132,16 @@ export function BotCreationWizard({ initialBot, onClose, onSubmit }: Props) {
     }))
   }
 
+  function setBuiltinToolPermission(toolName: string, permission: string) {
+    const key = `builtin:${toolName}`
+    setCapabilities((current) => {
+      const next = { ...current.tool_permissions }
+      if (permission === 'inherit') delete next[key]
+      else next[key] = permission as ToolPermissionLevel
+      return { ...current, tool_permissions: next }
+    })
+  }
+
   async function submit() {
     if (saving) return
     if (!name.trim() || !instructions.trim()) {
@@ -267,6 +277,26 @@ export function BotCreationWizard({ initialBot, onClose, onSubmit }: Props) {
           {step === 2 && (
             <div className="bot-wizard-permissions">
               <div className="bot-wizard-section-intro"><div><strong>Decide what this Bot can do</strong><p>Connector-level access is separate for every Bot. Sensitive actions should require approval.</p></div></div>
+              {catalog?.builtin_tools.length ? (
+                <section className="bot-wizard-group">
+                  <div className="bot-wizard-group-heading"><strong>Built-in tool permissions</strong><span>Rules for tools provided by Orbit</span></div>
+                  {catalog.builtin_tools.filter((tool) => capabilities.builtin_tools.includes(tool.id)).map((tool) => {
+                    const key = `builtin:${tool.id}`
+                    const permission = capabilities.tool_permissions[key] || 'inherit'
+                    return (
+                      <div className="bot-wizard-permission-row" key={key}>
+                        <span><b>{tool.name}</b><small>{tool.description || 'Orbit built-in tool'}</small></span>
+                        <select value={permission} onChange={(event) => setBuiltinToolPermission(tool.id, event.target.value)}>
+                          <option value="inherit">Use Orbit defaults</option>
+                          <option value="allow">Allow automatically</option>
+                          <option value="approval">Ask every time</option>
+                          <option value="block">Block</option>
+                        </select>
+                      </div>
+                    )
+                  })}
+                </section>
+              ) : null}
               {selectedConnectors.length === 0 && <p className="bot-wizard-muted">No external services selected. This Bot will only use its selected built-in tools and skills.</p>}
               {selectedConnectors.map((connector) => (
                 <section className="bot-wizard-group" key={connector.id}>
