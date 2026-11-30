@@ -126,29 +126,36 @@ export function CapabilitiesSection({
 
     const cached = capabilitiesDataCache[sectionKey]
     if (cached) {
-      if (sectionKey === 'marketplace') {
-        const catalog = cached.data as MarketplaceCatalog
-        setMarketplaceSkills(catalog.skills ?? [])
-        setMarketplaceConnectors(catalog.connectors ?? [])
-      } else if (sectionKey === 'skills') {
-        setPersonalSkills(cached.data as PersonalSkill[])
-        const marketplaceCached = capabilitiesDataCache.marketplace
-        if (marketplaceCached) {
-          const catalog = marketplaceCached.data as MarketplaceCatalog
+      // Hydrate cached state in a microtask rather than synchronously in the
+      // effect body. This keeps the cache fast path without cascading renders.
+      void Promise.resolve().then(() => {
+        if (!active) return
+        if (sectionKey === 'marketplace') {
+          const catalog = cached.data as MarketplaceCatalog
           setMarketplaceSkills(catalog.skills ?? [])
-        }
-      } else {
-        setPersonalConnectors(cached.data as PersonalConnector[])
-        const marketplaceCached = capabilitiesDataCache.marketplace
-        if (marketplaceCached) {
-          const catalog = marketplaceCached.data as MarketplaceCatalog
           setMarketplaceConnectors(catalog.connectors ?? [])
+        } else if (sectionKey === 'skills') {
+          setPersonalSkills(cached.data as PersonalSkill[])
+          const marketplaceCached = capabilitiesDataCache.marketplace
+          if (marketplaceCached) {
+            const catalog = marketplaceCached.data as MarketplaceCatalog
+            setMarketplaceSkills(catalog.skills ?? [])
+          }
+        } else {
+          setPersonalConnectors(cached.data as PersonalConnector[])
+          const marketplaceCached = capabilitiesDataCache.marketplace
+          if (marketplaceCached) {
+            const catalog = marketplaceCached.data as MarketplaceCatalog
+            setMarketplaceConnectors(catalog.connectors ?? [])
+          }
         }
-      }
-      setLoading(false)
+        setLoading(false)
+      })
       if (!forceReload && Date.now() - cached.fetchedAt < CAPABILITIES_CACHE_TTL_MS) {
         loadedData.current[sectionKey] = true
-        return
+        return () => {
+          active = false
+        }
       }
     }
 

@@ -103,7 +103,10 @@ export function SettingsPanel({
   useEffect(() => {
     if (activeSection !== 'security') return
     let cancelled = false
-    setRulesLoading(true)
+    // Defer the loading-state transition out of the synchronous effect body.
+    void Promise.resolve().then(() => {
+      if (!cancelled) setRulesLoading(true)
+    })
     fetch('/settings/approval-rules', { credentials: 'include' })
       .then(async (response) => {
         if (response.status === 401) { onUnauthorized(); return null }

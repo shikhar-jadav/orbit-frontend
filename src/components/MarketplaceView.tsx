@@ -34,6 +34,7 @@ async function fetchMarketplaceJson<T>(url: string, options?: RequestInit): Prom
 let marketplaceCatalogCache: { data: MarketplaceCatalog; fetchedAt: number } | null = null
 let marketplaceCatalogRequest: Promise<MarketplaceCatalog> | null = null
 
+// eslint-disable-next-line react-refresh/only-export-components -- exported cache reset is test support, not a React component.
 export function resetMarketplaceCatalogCache(): void {
   marketplaceCatalogCache = null
   marketplaceCatalogRequest = null
