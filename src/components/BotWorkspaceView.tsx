@@ -4,6 +4,16 @@ import { Icon } from './Icon'
 import type { BotProfile, Thread } from './types'
 import './BotWorkspaceView.css'
 
+type PendingBotApproval = {
+  id: string
+  tool_name: string
+  connector_id?: string | null
+  action_summary: string
+  risk_level: string
+  details?: Record<string, unknown>
+  created_at?: string
+}
+
 type BotWorkspaceViewProps = {
   bot: BotProfile
   onListBotThreads: (
@@ -44,6 +54,9 @@ export function BotWorkspaceView({
   const [hasMore, setHasMore] = useState(false)
   const [offset, setOffset] = useState(0)
   const [error, setError] = useState('')
+  const [approvals, setApprovals] = useState<PendingBotApproval[]>([])
+  const [approvalBusy, setApprovalBusy] = useState<string | null>(null)
+  const [approvalError, setApprovalError] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
 
   const loadSessions = useCallback(
@@ -70,6 +83,52 @@ export function BotWorkspaceView({
     setPrompt('')
     void loadSessions(0, false)
   }, [bot.id, loadSessions])
+
+  const loadApprovals = useCallback(async () => {
+    try {
+      const response = await fetch('/api/approvals?status=pending&limit=100', { credentials: 'include' })
+      if (!response.ok) throw new Error('Could not load pending approvals.')
+      const data = await response.json() as { approvals?: PendingBotApproval[] }
+      setApprovals((data.approvals || []).filter((item) => String(item.details?.bot_id || '') === bot.id))
+      setApprovalError('')
+    } catch (err) {
+      setApprovalError(err instanceof Error ? err.message : 'Could not load approvals.')
+    }
+  }, [bot.id])
+
+  useEffect(() => {
+    void loadApprovals()
+    const timer = window.setInterval(() => void loadApprovals(), 10000)
+    return () => window.clearInterval(timer)
+  }, [loadApprovals])
+
+  async function resolveApproval(approval: PendingBotApproval, action: 'approve' | 'decline', alwaysAllow = false) {
+    if (approvalBusy) return
+    setApprovalBusy(approval.id)
+    setApprovalError('')
+    try {
+      const response = await fetch(`/api/chat/interrupt/${encodeURIComponent(approval.id)}/resume`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          action,
+          always_allow: alwaysAllow,
+          selected_titles: [action === 'approve' ? (alwaysAllow ? 'Always allow this tool' : 'Allow once (Recommended)') : 'Decline action'],
+          connector_id: approval.connector_id || null,
+          tool_name: approval.tool_name,
+        }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(String(data.detail || 'Could not resolve this approval.'))
+      setApprovals((current) => current.filter((item) => item.id !== approval.id))
+    } catch (err) {
+      setApprovalError(err instanceof Error ? err.message : 'Could not resolve this approval.')
+      void loadApprovals()
+    } finally {
+      setApprovalBusy(null)
+    }
+  }
 
   async function handleSubmit(event?: FormEvent) {
     if (event) event.preventDefault()
@@ -168,6 +227,30 @@ export function BotWorkspaceView({
             </button>
           </div>
         </form>
+
+        {approvals.length > 0 || approvalError ? (
+          <section className="bot-hub-panel bot-hub-approvals" aria-label={`${bot.name} pending approvals`}>
+            <div className="bot-hub-panel-header">
+              <h2>Pending approvals</h2>
+              <span className="bot-hub-approval-count">{approvals.length}</span>
+            </div>
+            {approvalError && <p className="bot-hub-error" role="alert">{approvalError}</p>}
+            {approvals.map((approval) => (
+              <article className="bot-hub-approval-card" key={approval.id}>
+                <div className="bot-hub-approval-copy">
+                  <strong>{approval.action_summary || `Run ${approval.tool_name}`}</strong>
+                  <span>{approval.tool_name} · {approval.risk_level} risk</span>
+                  {typeof approval.details?.routine_name === 'string' && <small>Routine: {approval.details.routine_name}</small>}
+                </div>
+                <div className="bot-hub-approval-actions">
+                  <button type="button" className="bot-hub-approval-btn" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'approve', false)}>Allow once</button>
+                  {approval.risk_level !== 'critical' && <button type="button" className="bot-hub-approval-btn primary" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'approve', true)}>Always allow</button>}
+                  <button type="button" className="bot-hub-approval-btn danger" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'decline')}>Deny</button>
+                </div>
+              </article>
+            ))}
+          </section>
+        ) : null}
 
         {/* Two-column Grok-style Body: Sessions + Bot Context */}
         <div className="bot-hub-grid">
