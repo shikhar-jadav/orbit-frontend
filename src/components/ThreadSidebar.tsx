@@ -101,11 +101,9 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
   } = props
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
-  const [expandedBotIds, setExpandedBotIds] = useState<string[]>(activeBotId ? [activeBotId] : [])
+  const [expandedBotIds, setExpandedBotIds] = useState<string[]>([])
+  const [collapsedActiveBotId, setCollapsedActiveBotId] = useState<string | null>(null)
   const [startingBotSessionId, setStartingBotSessionId] = useState<string | null>(null)
-  useEffect(() => {
-    if (activeBotId) setExpandedBotIds((current) => current.includes(activeBotId) ? current : [...current, activeBotId])
-  }, [activeBotId])
   const [createBotOpen, setCreateBotOpen] = useState(false)
   const [capabilitiesBot, setCapabilitiesBot] = useState<BotProfile | null>(null)
   const [editingBot, setEditingBot] = useState<BotProfile | null>(null)
@@ -120,11 +118,14 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     if (!requestedBotAction) return
     const target = bots.find((b) => b.id === requestedBotAction.botId)
     if (!target) return
-    if (requestedBotAction.mode === 'capabilities') {
-      setCapabilitiesBot(target)
-    } else {
-      openBotSettings(target)
-    }
+    const timer = window.setTimeout(() => {
+      if (requestedBotAction.mode === 'capabilities') {
+        setCapabilitiesBot(target)
+      } else {
+        openBotSettings(target)
+      }
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [requestedBotAction]) // eslint-disable-line react-hooks/exhaustive-deps
   const initials = computeInitials(user.display_name)
 
@@ -275,7 +276,8 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
           </div>
           <div className="bot-list">
             {bots.map((bot) => {
-              const expanded = expandedBotIds.includes(bot.id)
+              const expanded = expandedBotIds.includes(bot.id) ||
+                (activeBotId === bot.id && collapsedActiveBotId !== bot.id)
               const botSessions = visibleThreads.filter((thread) => thread.bot_id === bot.id)
               return (
                 <div className="bot-entry" key={bot.id}>
@@ -283,7 +285,10 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
                     <button
                       type="button"
                       className={`bot-row ${activeBotId === bot.id ? 'selected' : ''}`}
-                      onClick={() => onOpenBot(bot)}
+                      onClick={() => {
+                        if (activeBotId !== bot.id) setCollapsedActiveBotId(null)
+                        onOpenBot(bot)
+                      }}
                       title={`Open ${bot.name} home`}
                     >
                       <Icon name="sparkles" size={15} />
@@ -292,7 +297,12 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
                     <button
                       type="button"
                       className={`bot-sessions-toggle ${expanded ? 'expanded' : ''}`}
-                      onClick={() => setExpandedBotIds((current) => expanded ? current.filter((id) => id !== bot.id) : [...current, bot.id])}
+                      onClick={() => {
+                        setExpandedBotIds((current) => expanded
+                          ? current.filter((id) => id !== bot.id)
+                          : current.includes(bot.id) ? current : [...current, bot.id])
+                        if (activeBotId === bot.id) setCollapsedActiveBotId(expanded ? bot.id : null)
+                      }}
                       aria-label={`${expanded ? 'Collapse' : 'Expand'} ${bot.name} conversations`}
                       aria-expanded={expanded}
                       title={`Show ${bot.name} conversations`}

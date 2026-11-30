@@ -575,9 +575,11 @@ function App() {
   const [backgroundApprovalBusy, setBackgroundApprovalBusy] = useState<string | null>(null)
   const [backgroundApprovalError, setBackgroundApprovalError] = useState('')
   const [backgroundApprovalNotice, setBackgroundApprovalNotice] = useState('')
+  const [backgroundApprovalsOwnerId, setBackgroundApprovalsOwnerId] = useState<string | null>(null)
+  const currentUserId = currentUser?.user_id ?? null
 
   useEffect(() => {
-    if (!currentUser) { setBackgroundApprovals([]); return }
+    if (!currentUserId) return
     let active = true
     let busy = false
     const refresh = async () => {
@@ -590,7 +592,10 @@ function App() {
           id: string; tool_name: string; action_summary: string; risk_level: string;
           status: string; connector_id?: string | null; details?: Record<string, unknown>;
         }> }
-        if (active) setBackgroundApprovals((data.approvals || []).filter((item) => item.status === 'pending'))
+        if (active) {
+          setBackgroundApprovals((data.approvals || []).filter((item) => item.status === 'pending'))
+          setBackgroundApprovalsOwnerId(currentUserId)
+        }
       } catch {
         // Keep the last known approval cards visible during a temporary network issue.
       } finally { busy = false }
@@ -598,7 +603,7 @@ function App() {
     void refresh()
     const timer = window.setInterval(() => void refresh(), 8000)
     return () => { active = false; window.clearInterval(timer) }
-  }, [currentUser])
+  }, [currentUserId])
 
   async function resolveBackgroundApproval(
     approval: (typeof backgroundApprovals)[number],
@@ -2817,7 +2822,8 @@ function App() {
 
       {/* -------------------- MAIN PANEL -------------------- */}
       <main className="main-panel">
-        {(backgroundApprovals.length > 0 || backgroundApprovalNotice) && !settingsPage && !marketplacePage && (
+        {currentUserId && backgroundApprovalsOwnerId === currentUserId &&
+          (backgroundApprovals.length > 0 || backgroundApprovalNotice) && !settingsPage && !marketplacePage && (
           <section className="global-approval-inbox" aria-label="Pending background approvals">
             {backgroundApprovalNotice && <p className="global-approval-notice" role="status">{backgroundApprovalNotice}</p>}
             <div className="global-approval-heading">

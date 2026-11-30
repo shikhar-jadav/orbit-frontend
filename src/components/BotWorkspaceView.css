@@ -353,6 +353,12 @@
   border-color: rgba(245, 158, 11, 0.24);
   background: rgba(245, 158, 11, 0.035);
 }
+.bot-hub-approval-notice {
+  margin: 0;
+  color: rgba(170, 210, 255, 0.9);
+  font-size: 12px;
+  line-height: 1.45;
+}
 .bot-hub-approval-count {
   min-width: 22px;
   height: 22px;

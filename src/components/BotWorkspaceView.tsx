@@ -95,7 +95,7 @@ export function BotWorkspaceView({
       const data = await response.json() as { approvals?: PendingBotApproval[] }
       setApprovals((data.approvals || []).filter((item) =>
         String(item.details?.bot_id || '') === bot.id &&
-        (item.status === 'pending' || item.status === 'interrupted' || item.status === 'execution_uncertain')
+        (item.status === 'pending' || item.status === 'interrupted' || item.status === 'expired' || item.status === 'execution_uncertain')
       ))
       setApprovalError('')
     } catch (err) {
@@ -250,13 +250,16 @@ export function BotWorkspaceView({
               <article className="bot-hub-approval-card" key={approval.id}>
                 <div className="bot-hub-approval-copy">
                   <strong>{approval.action_summary || `Run ${approval.tool_name}`}</strong>
-                  <span>{approval.tool_name} · {approval.risk_level} risk · {approval.status === 'execution_uncertain' ? 'Needs verification' : approval.status === 'interrupted' ? 'Expired' : 'Waiting for you'}</span>
+                  <span>{approval.tool_name} · {approval.risk_level} risk · {approval.status === 'execution_uncertain' ? 'Needs verification' : (approval.status === 'interrupted' || approval.status === 'expired') ? 'Expired' : 'Waiting for you'}</span>
                   {typeof approval.details?.routine_name === 'string' && <small>Routine: {approval.details.routine_name}</small>}
                   {approval.status === 'interrupted' && (
                     <small role="status">This approval was interrupted before a durable checkpoint was available. The action was not resumed.</small>
                   )}
                   {approval.status === 'execution_uncertain' && (
                     <small role="alert">The backend stopped while this external action was running. Orbit did not replay it. Verify the connected service before trying again.</small>
+                  )}
+                  {approval.status === 'expired' && (
+                    <small role="status">This approval expired before the action was executed. Start a new run to try again.</small>
                   )}
                 </div>
                 {approval.status === 'pending' ? (

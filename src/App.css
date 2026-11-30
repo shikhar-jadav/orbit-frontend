@@ -320,6 +320,12 @@
 .global-approval-actions button.primary { border-color:rgba(16,185,129,.3); color:var(--success,#34d399); }
 .global-approval-actions button.danger { color:var(--danger,#f87171); }
 .global-approval-actions button:disabled { opacity:.5; cursor:not-allowed; }
+.global-approval-notice {
+  margin: 0;
+  color: rgba(170, 210, 255, 0.9);
+  font-size: 12px;
+}
+
 .global-approval-error { margin:4px 0 8px; color:var(--danger,#f87171); font-size:12px; }
 @media(max-width:640px) {
   .global-approval-inbox { margin:8px 10px 0; padding:11px; }
