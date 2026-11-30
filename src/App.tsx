@@ -568,6 +568,65 @@ function App() {
   const [activeCanvas, setActiveCanvas] = useState<CanvasItem | null>(null)
   const [workspaceChangeVersion, setWorkspaceChangeVersion] = useState(0)
   const [hitlRequest, setHitlRequest] = useState<HITLCardRequest | null>(null)
+  const [backgroundApprovals, setBackgroundApprovals] = useState<Array<{
+    id: string; tool_name: string; action_summary: string; risk_level: string;
+    connector_id?: string | null; details?: Record<string, unknown>;
+  }>>([])
+  const [backgroundApprovalBusy, setBackgroundApprovalBusy] = useState<string | null>(null)
+  const [backgroundApprovalError, setBackgroundApprovalError] = useState('')
+
+  useEffect(() => {
+    if (!user) { setBackgroundApprovals([]); return }
+    let active = true
+    let busy = false
+    const refresh = async () => {
+      if (busy || document.visibilityState !== 'visible') return
+      busy = true
+      try {
+        const response = await fetch('/api/approvals?status=pending&limit=50', { credentials: 'include' })
+        if (!response.ok) return
+        const data = await response.json() as { approvals?: Array<{
+          id: string; tool_name: string; action_summary: string; risk_level: string;
+          status: string; connector_id?: string | null; details?: Record<string, unknown>;
+        }> }
+        if (active) setBackgroundApprovals((data.approvals || []).filter((item) => item.status === 'pending'))
+      } catch {
+        // Keep the last known approval cards visible during a temporary network issue.
+      } finally { busy = false }
+    }
+    void refresh()
+    const timer = window.setInterval(() => void refresh(), 8000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [user])
+
+  async function resolveBackgroundApproval(
+    approval: (typeof backgroundApprovals)[number],
+    action: 'approve' | 'decline',
+    alwaysAllow = false,
+  ) {
+    if (backgroundApprovalBusy) return
+    setBackgroundApprovalBusy(approval.id)
+    setBackgroundApprovalError('')
+    try {
+      const response = await fetch(`/api/chat/interrupt/${encodeURIComponent(approval.id)}/resume`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          action,
+          always_allow: alwaysAllow,
+          selected_titles: [action === 'approve' ? (alwaysAllow ? 'Always allow this tool' : 'Allow once (Recommended)') : 'Decline action'],
+          connector_id: approval.connector_id || null,
+          tool_name: approval.tool_name,
+        }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(String(data.detail || 'Could not resolve this approval.'))
+      setBackgroundApprovals((current) => current.filter((item) => item.id !== approval.id))
+    } catch (error) {
+      setBackgroundApprovalError(error instanceof Error ? error.message : 'Could not resolve this approval.')
+    } finally { setBackgroundApprovalBusy(null) }
+  }
 
 
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -2754,6 +2813,30 @@ function App() {
 
       {/* -------------------- MAIN PANEL -------------------- */}
       <main className="main-panel">
+        {backgroundApprovals.length > 0 && !settingsPage && !marketplacePage && (
+          <section className="global-approval-inbox" aria-label="Pending background approvals">
+            <div className="global-approval-heading">
+              <strong>Orbit needs your approval</strong>
+              <span>{backgroundApprovals.length}</span>
+            </div>
+            {backgroundApprovalError && <p role="alert" className="global-approval-error">{backgroundApprovalError}</p>}
+            {backgroundApprovals.map((approval) => (
+              <article className="global-approval-card" key={approval.id}>
+                <div className="global-approval-copy">
+                  <strong>{approval.action_summary || `Run ${approval.tool_name}`}</strong>
+                  <span>{approval.tool_name} · {approval.risk_level} risk</span>
+                  {typeof approval.details?.routine_name === 'string' && <small>{approval.details.routine_name}</small>}
+                  {typeof approval.details?.bot_name === 'string' && <small>Bot: {approval.details.bot_name}</small>}
+                </div>
+                <div className="global-approval-actions">
+                  <button type="button" disabled={backgroundApprovalBusy === approval.id} onClick={() => void resolveBackgroundApproval(approval, 'approve')}>Allow once</button>
+                  {approval.risk_level !== 'critical' && <button type="button" className="primary" disabled={backgroundApprovalBusy === approval.id} onClick={() => void resolveBackgroundApproval(approval, 'approve', true)}>Always allow</button>}
+                  <button type="button" className="danger" disabled={backgroundApprovalBusy === approval.id} onClick={() => void resolveBackgroundApproval(approval, 'decline')}>Deny</button>
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
         {!isLargeScreen && (
           <header className="mobile-app-header">
             <button
