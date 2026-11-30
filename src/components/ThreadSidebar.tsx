@@ -49,6 +49,7 @@ type ThreadSidebarProps = {
     botId: string,
     updates: Partial<Pick<BotProfile, 'name' | 'instructions' | 'description' | 'personality' | 'capabilities'>>,
   ) => Promise<void>
+  onDeleteBot: (botId: string) => Promise<void>
   onOpenBot: (bot: BotProfile) => void
   onStartBotSession: (botId: string) => Promise<void>
   requestedBotAction?: { botId: string; mode: 'settings' | 'capabilities'; nonce: number } | null
@@ -93,6 +94,7 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     activeBotId = null,
     onCreateBot,
     onUpdateBot,
+    onDeleteBot,
     onOpenBot,
     onStartBotSession,
     requestedBotAction = null,
