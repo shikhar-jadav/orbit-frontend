@@ -576,10 +576,10 @@ function App() {
   const [backgroundApprovalError, setBackgroundApprovalError] = useState('')
   const [backgroundApprovalNotice, setBackgroundApprovalNotice] = useState('')
   const [backgroundApprovalsOwnerId, setBackgroundApprovalsOwnerId] = useState<string | null>(null)
-  const currentUserId = currentUser?.user_id ?? null
+  const approvalOwnerUserId = currentUser?.user_id ?? null
 
   useEffect(() => {
-    if (!currentUserId) return
+    if (!approvalOwnerUserId) return
     let active = true
     let busy = false
     const refresh = async () => {
@@ -594,7 +594,7 @@ function App() {
         }> }
         if (active) {
           setBackgroundApprovals((data.approvals || []).filter((item) => item.status === 'pending'))
-          setBackgroundApprovalsOwnerId(currentUserId)
+          setBackgroundApprovalsOwnerId(approvalOwnerUserId)
         }
       } catch {
         // Keep the last known approval cards visible during a temporary network issue.
@@ -603,7 +603,7 @@ function App() {
     void refresh()
     const timer = window.setInterval(() => void refresh(), 8000)
     return () => { active = false; window.clearInterval(timer) }
-  }, [currentUserId])
+  }, [approvalOwnerUserId])
 
   async function resolveBackgroundApproval(
     approval: (typeof backgroundApprovals)[number],
@@ -2822,7 +2822,7 @@ function App() {
 
       {/* -------------------- MAIN PANEL -------------------- */}
       <main className="main-panel">
-        {currentUserId && backgroundApprovalsOwnerId === currentUserId &&
+        {approvalOwnerUserId && backgroundApprovalsOwnerId === approvalOwnerUserId &&
           (backgroundApprovals.length > 0 || backgroundApprovalNotice) && !settingsPage && !marketplacePage && (
           <section className="global-approval-inbox" aria-label="Pending background approvals">
             {backgroundApprovalNotice && <p className="global-approval-notice" role="status">{backgroundApprovalNotice}</p>}
