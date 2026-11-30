@@ -1456,6 +1456,20 @@ function App() {
     setBots((current) => current.map((bot) => bot.id === updated.id ? updated : bot))
   }
 
+  async function deleteBot(botId: string) {
+    const response = await fetch(`/api/bots/${encodeURIComponent(botId)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    })
+    if (!response.ok) await apiError('The bot could not be deleted.', response)
+    setBots((current) => current.filter((bot) => bot.id !== botId))
+    if (activeBotId === botId || botHomeId === botId) {
+      setActiveBotId(null)
+      setBotHomeId(null)
+      navigateHome()
+    }
+  }
+
   async function openBot(bot: BotProfile) {
     try {
       const latest = await getJson<{ thread: Thread | null }>(`/api/bots/${encodeURIComponent(bot.id)}/threads/latest`)
