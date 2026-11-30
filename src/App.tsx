@@ -2659,6 +2659,10 @@ function App() {
           openBot(bot)
           if (!isLargeScreen) setSidebarOpen(false)
         }}
+        onStartBotSession={async (botId) => {
+          await createBotSession(botId)
+          if (!isLargeScreen) setSidebarOpen(false)
+        }}
         requestedBotAction={requestedBotAction}
         sidebarExpanded={sidebarExpanded}
         navigateHome={() => {
