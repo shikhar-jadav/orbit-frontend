@@ -10,7 +10,9 @@ type PendingBotApproval = {
   connector_id?: string | null
   action_summary: string
   risk_level: string
+  status: 'pending' | 'interrupted' | 'approved' | 'rejected' | string
   details?: Record<string, unknown>
+  decision?: Record<string, unknown>
   created_at?: string
 }
 
@@ -86,10 +88,13 @@ export function BotWorkspaceView({
 
   const loadApprovals = useCallback(async () => {
     try {
-      const response = await fetch('/api/approvals?status=pending&limit=100', { credentials: 'include' })
-      if (!response.ok) throw new Error('Could not load pending approvals.')
+      const response = await fetch('/api/approvals?limit=100', { credentials: 'include' })
+      if (!response.ok) throw new Error('Could not load approvals.')
       const data = await response.json() as { approvals?: PendingBotApproval[] }
-      setApprovals((data.approvals || []).filter((item) => String(item.details?.bot_id || '') === bot.id))
+      setApprovals((data.approvals || []).filter((item) =>
+        String(item.details?.bot_id || '') === bot.id &&
+        (item.status === 'pending' || item.status === 'interrupted')
+      ))
       setApprovalError('')
     } catch (err) {
       setApprovalError(err instanceof Error ? err.message : 'Could not load approvals.')
@@ -239,14 +244,19 @@ export function BotWorkspaceView({
               <article className="bot-hub-approval-card" key={approval.id}>
                 <div className="bot-hub-approval-copy">
                   <strong>{approval.action_summary || `Run ${approval.tool_name}`}</strong>
-                  <span>{approval.tool_name} · {approval.risk_level} risk</span>
+                  <span>{approval.tool_name} · {approval.risk_level} risk · {approval.status === 'interrupted' ? 'Expired' : 'Waiting for you'}</span>
                   {typeof approval.details?.routine_name === 'string' && <small>Routine: {approval.details.routine_name}</small>}
+                  {approval.status === 'interrupted' && (
+                    <small role="status">The backend restarted before approval was completed. This action was not run. Start the task again to retry it.</small>
+                  )}
                 </div>
-                <div className="bot-hub-approval-actions">
-                  <button type="button" className="bot-hub-approval-btn" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'approve', false)}>Allow once</button>
-                  {approval.risk_level !== 'critical' && <button type="button" className="bot-hub-approval-btn primary" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'approve', true)}>Always allow</button>}
-                  <button type="button" className="bot-hub-approval-btn danger" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'decline')}>Deny</button>
-                </div>
+                {approval.status === 'pending' ? (
+                  <div className="bot-hub-approval-actions">
+                    <button type="button" className="bot-hub-approval-btn" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'approve', false)}>Allow once</button>
+                    {approval.risk_level !== 'critical' && <button type="button" className="bot-hub-approval-btn primary" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'approve', true)}>Always allow</button>}
+                    <button type="button" className="bot-hub-approval-btn danger" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'decline')}>Deny</button>
+                  </div>
+                ) : null}
               </article>
             ))}
           </section>
