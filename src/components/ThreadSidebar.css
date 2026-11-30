@@ -1052,3 +1052,9 @@
 .bot-modal-cancel { border:1px solid var(--line); color:var(--text-soft); }
 .bot-modal-submit { background:var(--accent-glow); color:#071014; }
 .bot-modal-submit:disabled { opacity:.45; cursor:not-allowed; }
+
+
+.bot-modal-actions-with-delete { flex-wrap: wrap; }
+.bot-delete-button { margin-right: auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 9px; padding: 9px 12px; color: #ef6b6b; background: rgba(239, 68, 68, 0.07); cursor: pointer; font: inherit; }
+.bot-delete-button:hover:not(:disabled) { background: rgba(239, 68, 68, 0.14); }
+.bot-delete-button:disabled { opacity: 0.55; cursor: not-allowed; }
