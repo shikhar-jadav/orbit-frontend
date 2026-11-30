@@ -2669,6 +2669,7 @@ function App() {
           if (!isLargeScreen) setSidebarOpen(false)
         }}
         onUpdateBot={updateBot}
+        onDeleteBot={deleteBot}
         onOpenBot={(bot) => {
           openBot(bot)
           if (!isLargeScreen) setSidebarOpen(false)
