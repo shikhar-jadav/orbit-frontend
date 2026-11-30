@@ -237,6 +237,17 @@ export function HumanInTheLoopCard({
         return
       }
 
+      // Do not let global approval shortcuts hijack typing in the chat composer,
+      // settings fields, or any other editable control on the page.
+      const target = e.target
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest('input, textarea, select, [role="textbox"], [contenteditable="true"]'))
+      ) {
+        return
+      }
+
       // Number keys 1-9
       const num = parseInt(e.key, 10)
       if (!Number.isNaN(num) && num >= 1 && num <= act.normalizedOptions.length) {
