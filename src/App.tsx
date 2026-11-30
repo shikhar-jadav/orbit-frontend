@@ -576,7 +576,7 @@ function App() {
   const [backgroundApprovalError, setBackgroundApprovalError] = useState('')
 
   useEffect(() => {
-    if (!user) { setBackgroundApprovals([]); return }
+    if (!currentUser) { setBackgroundApprovals([]); return }
     let active = true
     let busy = false
     const refresh = async () => {
@@ -597,7 +597,7 @@ function App() {
     void refresh()
     const timer = window.setInterval(() => void refresh(), 8000)
     return () => { active = false; window.clearInterval(timer) }
-  }, [user])
+  }, [currentUser])
 
   async function resolveBackgroundApproval(
     approval: (typeof backgroundApprovals)[number],
