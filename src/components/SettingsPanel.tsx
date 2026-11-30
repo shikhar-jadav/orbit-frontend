@@ -55,6 +55,12 @@ const NAV_ENTRIES: NavEntry[] = [
     keywords: 'account security login profile avatar email password recovery codes sessions users delete',
   },
   {
+    id: 'security',
+    label: 'Approvals & Rules',
+    iconName: 'shield',
+    keywords: 'security approvals auto review custom rules allow ask first permissions',
+  },
+  {
     id: 'capabilities',
     label: 'Capabilities',
     iconName: 'puzzle',
@@ -87,6 +93,62 @@ export function SettingsPanel({
   const [savingPrefs, setSavingPrefs] = useState(false)
   const [prefsSavedNotice, setPrefsSavedNotice] = useState('')
   const [childModalOpen, setChildModalOpen] = useState(false)
+  const [approvalRules, setApprovalRules] = useState<Array<{ id: string; effect: 'allow' | 'ask'; description: string; enabled: boolean }>>([])
+  const [rulesLoading, setRulesLoading] = useState(false)
+  const [rulesSaving, setRulesSaving] = useState(false)
+  const [rulesError, setRulesError] = useState('')
+  const [newRuleEffect, setNewRuleEffect] = useState<'allow' | 'ask'>('ask')
+  const [newRuleDescription, setNewRuleDescription] = useState('')
+
+  useEffect(() => {
+    if (activeSection !== 'security') return
+    let cancelled = false
+    setRulesLoading(true)
+    fetch('/settings/approval-rules', { credentials: 'include' })
+      .then(async (response) => {
+        if (response.status === 401) { onUnauthorized(); return null }
+        if (!response.ok) throw new Error('Could not load Custom Rules.')
+        return response.json() as Promise<{ rules?: Array<{ id: string; effect: 'allow' | 'ask'; description: string; enabled: boolean }> }>
+      })
+      .then((data) => { if (!cancelled && data) setApprovalRules(data.rules || []) })
+      .catch((error) => { if (!cancelled) setRulesError(error instanceof Error ? error.message : 'Could not load Custom Rules.') })
+      .finally(() => { if (!cancelled) setRulesLoading(false) })
+    return () => { cancelled = true }
+  }, [activeSection, onUnauthorized])
+
+  async function saveApprovalRules(nextRules: typeof approvalRules) {
+    setRulesSaving(true)
+    setRulesError('')
+    try {
+      const response = await fetch('/settings/approval-rules', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ rules: nextRules }),
+      })
+      if (response.status === 401) { onUnauthorized(); return }
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(String(data.detail || 'Could not save Custom Rules.'))
+      setApprovalRules(data.rules || nextRules)
+    } catch (error) {
+      setRulesError(error instanceof Error ? error.message : 'Could not save Custom Rules.')
+    } finally {
+      setRulesSaving(false)
+    }
+  }
+
+  async function addApprovalRule() {
+    const description = newRuleDescription.trim()
+    if (!description || approvalRules.length >= 20) return
+    const next = [...approvalRules, {
+      id: `rule-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      effect: newRuleEffect,
+      description,
+      enabled: true,
+    }]
+    await saveApprovalRules(next)
+    setNewRuleDescription('')
+  }
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -279,6 +341,55 @@ export function SettingsPanel({
                     <option value="dark">Cosmic Charcoal</option>
                     <option value="midnight">Midnight OLED</option>
                   </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeSection === 'security' && (
+          <div className="sp-section-content sp-section-narrow">
+            <div className="sp-section-header-row">
+              <div>
+                <h2 className="sp-section-title">Approvals &amp; Custom Rules</h2>
+                <p className="sp-security-intro">Choose when Orbit can act automatically and when it must ask first. Rules are personal to your account and apply to your Bots and routines too.</p>
+              </div>
+            </div>
+            <div className="sp-security-note">
+              <Icon name="shield" size={16} />
+              <span>Critical actions always require a fresh approval. Ask First overrides Allow when both rules match.</span>
+            </div>
+            <div className="sp-settings-group">
+              <h3 className="sp-group-title">Custom Rules <span className="sp-rule-limit">{approvalRules.length}/20</span></h3>
+              <p className="sp-security-help">Write rules in plain language, for example “Always ask before sending emails” or “Allow read-only GitHub issue lookups”. Each rule can contain up to 1,000 characters.</p>
+              {rulesError && <p className="sp-security-error" role="alert">{rulesError}</p>}
+              {rulesLoading ? <div className="sp-loading">Loading approval rules…</div> : (
+                <div className="sp-rule-list">
+                  {approvalRules.map((rule) => (
+                    <article className="sp-rule-item" key={rule.id}>
+                      <div className="sp-rule-main">
+                        <span className={`sp-rule-effect ${rule.effect}`}>{rule.effect === 'allow' ? 'Allow' : 'Ask First'}</span>
+                        <p>{rule.description}</p>
+                        {!rule.enabled && <small>Disabled</small>}
+                      </div>
+                      <div className="sp-rule-actions">
+                        <button type="button" disabled={rulesSaving} onClick={() => void saveApprovalRules(approvalRules.map((item) => item.id === rule.id ? { ...item, enabled: !item.enabled } : item))}>{rule.enabled ? 'Disable' : 'Enable'}</button>
+                        <button type="button" disabled={rulesSaving} onClick={() => void saveApprovalRules(approvalRules.filter((item) => item.id !== rule.id))}>Delete</button>
+                      </div>
+                    </article>
+                  ))}
+                  {!approvalRules.length && <p className="sp-security-empty">No Custom Rules yet. Add one below.</p>}
+                </div>
+              )}
+              <div className="sp-rule-editor">
+                <select aria-label="Rule behavior" value={newRuleEffect} onChange={(event) => setNewRuleEffect(event.target.value as 'allow' | 'ask')} disabled={rulesSaving}>
+                  <option value="ask">Ask First</option>
+                  <option value="allow">Allow</option>
+                </select>
+                <textarea value={newRuleDescription} onChange={(event) => setNewRuleDescription(event.target.value.slice(0, 1000))} placeholder="Describe when this rule should apply…" rows={3} maxLength={1000} disabled={rulesSaving || approvalRules.length >= 20} />
+                <div className="sp-rule-editor-footer">
+                  <span>{newRuleDescription.length}/1000</span>
+                  <button type="button" disabled={rulesSaving || !newRuleDescription.trim() || approvalRules.length >= 20} onClick={() => void addApprovalRule()}>{rulesSaving ? 'Saving…' : 'Add rule'}</button>
                 </div>
               </div>
             </div>
