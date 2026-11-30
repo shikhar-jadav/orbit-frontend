@@ -253,7 +253,7 @@ export function BotWorkspaceView({
                 {approval.status === 'pending' ? (
                   <div className="bot-hub-approval-actions">
                     <button type="button" className="bot-hub-approval-btn" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'approve', false)}>Allow once</button>
-                    {approval.risk_level !== 'critical' && <button type="button" className="bot-hub-approval-btn primary" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'approve', true)}>Always allow</button>}
+                    {approval.risk_level !== 'critical' && <button type="button" className="bot-hub-approval-btn primary" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'approve', true)}>{typeof approval.details?.routine_id === 'string' ? 'Always allow for this routine' : 'Always allow'}</button>}
                     <button type="button" className="bot-hub-approval-btn danger" disabled={approvalBusy === approval.id} onClick={() => void resolveApproval(approval, 'decline')}>Deny</button>
                   </div>
                 ) : null}
