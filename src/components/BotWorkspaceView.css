@@ -348,3 +348,84 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
+
+.bot-hub-approvals {
+  border-color: rgba(245, 158, 11, 0.24);
+  background: rgba(245, 158, 11, 0.035);
+}
+.bot-hub-approval-count {
+  min-width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  font-size: 11px;
+  font-weight: 650;
+}
+.bot-hub-approval-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.16);
+}
+.bot-hub-approval-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bot-hub-approval-copy strong {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bot-hub-approval-copy span,
+.bot-hub-approval-copy small {
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 11.5px;
+}
+.bot-hub-approval-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bot-hub-approval-btn {
+  padding: 6px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 11px;
+  cursor: pointer;
+}
+.bot-hub-approval-btn.primary {
+  border-color: rgba(74, 222, 128, 0.32);
+  background: rgba(34, 197, 94, 0.12);
+  color: #86efac;
+}
+.bot-hub-approval-btn.danger {
+  border-color: rgba(248, 113, 113, 0.28);
+  color: #fca5a5;
+}
+.bot-hub-approval-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+@media (max-width: 680px) {
+  .bot-hub-approval-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .bot-hub-approval-actions {
+    justify-content: flex-start;
+  }
+}
