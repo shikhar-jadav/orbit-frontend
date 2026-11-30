@@ -112,7 +112,7 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
   const [editBotDescription, setEditBotDescription] = useState('')
   const [editBotPersonality, setEditBotPersonality] = useState('')
   const [editBotSaving, setEditBotSaving] = useState(false)
-  const [editBotError, setEditBotError] = useState('')
+  const [editBotError, setEditBotError] = useState('')\n  const [editBotDeleting, setEditBotDeleting] = useState(false)
   useEffect(() => {
     if (!requestedBotAction) return
     const target = bots.find((b) => b.id === requestedBotAction.botId)
@@ -675,10 +675,33 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
               <textarea value={editBotInstructions} onChange={(event) => setEditBotInstructions(event.target.value)} maxLength={12000} rows={6} required />
             </label>
             {editBotError && <p className="bot-modal-error" role="alert">{editBotError}</p>}
-            <div className="bot-modal-actions">
-              <button type="button" className="bot-modal-cancel" onClick={() => { setCapabilitiesBot(editingBot); setEditingBot(null) }} disabled={editBotSaving}>Configure capabilities</button>
-              <button type="button" className="bot-modal-cancel" onClick={() => setEditingBot(null)} disabled={editBotSaving}>Cancel</button>
-              <button type="submit" className="bot-modal-submit" disabled={editBotSaving || !editBotName.trim() || !editBotInstructions.trim()}>{editBotSaving ? 'Saving…' : 'Save changes'}</button>
+            <div className="bot-modal-actions bot-modal-actions-with-delete">
+              <button
+                type="button"
+                className="bot-delete-button"
+                disabled={editBotSaving || editBotDeleting}
+                onClick={async () => {
+                  if (!editingBot || editBotDeleting) return
+                  const confirmed = window.confirm(`Delete “${editingBot.name}”? This removes the bot from your account. This action cannot be undone.`)
+                  if (!confirmed) return
+                  setEditBotDeleting(true)
+                  setEditBotError('')
+                  try {
+                    await onDeleteBot(editingBot.id)
+                    setEditingBot(null)
+                  } catch (error) {
+                    setEditBotError(error instanceof Error ? error.message : 'Could not delete this bot.')
+                  } finally {
+                    setEditBotDeleting(false)
+                  }
+                }}
+              >
+                <Icon name="trash" size={14} />
+                {editBotDeleting ? 'Deleting…' : 'Delete bot'}
+              </button>
+              <button type="button" className="bot-modal-cancel" onClick={() => { setCapabilitiesBot(editingBot); setEditingBot(null) }} disabled={editBotSaving || editBotDeleting}>Configure capabilities</button>
+              <button type="button" className="bot-modal-cancel" onClick={() => setEditingBot(null)} disabled={editBotSaving || editBotDeleting}>Cancel</button>
+              <button type="submit" className="bot-modal-submit" disabled={editBotSaving || editBotDeleting || !editBotName.trim() || !editBotInstructions.trim()}>{editBotSaving ? 'Saving…' : 'Save changes'}</button>
             </div>
           </form>
         </div>
