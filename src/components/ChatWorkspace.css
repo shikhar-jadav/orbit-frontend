@@ -2124,3 +2124,33 @@ dialog.thread-delete-dialog {
     flex-direction: column;
   }
 }
+
+
+.bot-group-message .assistant-message-wrapper {
+  max-width: 760px;
+}
+.bot-group-message .bot-message-author {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 22px;
+  margin-bottom: 7px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.bot-group-message .bot-message-author time {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 10px;
+}
+.bot-group-message .assistant-content {
+  border-radius: 0 14px 14px 14px;
+}
+.bot-group-message.user-entry .user-message-wrapper {
+  max-width: 82%;
+}
+@media (max-width: 640px) {
+  .bot-group-message.user-entry .user-message-wrapper {
+    max-width: 94%;
+  }
+}

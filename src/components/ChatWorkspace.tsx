@@ -724,7 +724,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                   )}
                   {messages.map((message) => (
                     <div
-                      className={`message-entry ${message.role === 'user' ? 'user-entry' : 'assistant-entry'} ${activeBot ? 'bot-dm-message' : ''}`}
+                      className={`message-entry ${message.role === 'user' ? 'user-entry' : 'assistant-entry'} ${activeBot ? 'bot-dm-message' : ''} ${activeGroup ? 'bot-group-message' : ''}`}
                       key={message.id}
                     >
                       {message.role === 'user' ? (
@@ -862,7 +862,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                         </div>
                       ) : (
                         <div className="assistant-message-wrapper">
-                          {activeBot && (
+                          {(activeBot || (activeGroup && message.sender_bot_id)) && (
                             <div className="bot-message-author">
                               <span className="bot-message-mini-avatar" aria-hidden="true">
                                 <Icon name="orbit" size={12} />
@@ -1151,7 +1151,16 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
               ) : (
                 <div className="empty-hero">
                   <div className="empty-heading">
-                    {activeBot ? (
+                    {activeGroup ? (
+                      <>
+                        <div className="bot-empty-pill-row">
+                          <span className="bot-workspace-pill">Group chat</span>
+                          <span className="bot-cap-pill">{activeGroup.members.length} Bots</span>
+                        </div>
+                        <h1>{activeGroup.title}</h1>
+                        <p>Message the group. Mention a Bot by name to delegate a task, and the coordinator will bring the contributions together.</p>
+                      </>
+                    ) : activeBot ? (
                       <>
                         <div className="bot-empty-pill-row">
                           <span className="bot-workspace-pill">Direct message</span>
