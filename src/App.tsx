@@ -66,6 +66,7 @@ import type {
   AuthSessionResponse,
   AuthUser,
   BotProfile,
+  BotGroup,
   BotCapabilities,
   Message,
   MessageAttachment,
@@ -442,6 +443,8 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [threads, setThreads] = useState<Thread[]>([])
   const [bots, setBots] = useState<BotProfile[]>([])
+  const [botGroups, setBotGroups] = useState<BotGroup[]>([])
+  const [primaryBotId, setPrimaryBotId] = useState<string | null>(null)
   const [activeBotId, setActiveBotId] = useState<string | null>(null)
   const [hasMoreThreads, setHasMoreThreads] = useState(false)
   const [loadingMoreThreads, setLoadingMoreThreads] = useState(false)
@@ -1015,13 +1018,17 @@ function App() {
       getJson<ThreadPageResponse>('/threads/page?limit=30&offset=0'),
       getJson<Settings>('/settings'),
       getJson<BotProfile[]>('/api/bots').catch(() => []),
+      getJson<{ groups: BotGroup[] }>('/api/bot-groups').catch(() => ({ groups: [] })),
+      getJson<{ bot: BotProfile | null }>('/api/bots/primary').catch(() => ({ bot: null })),
     ])
-      .then(([threadData, settingData, botData]) => {
+      .then(([threadData, settingData, botData, groupData, primaryData]) => {
         if (!active) return
         setThreads(threadData.items)
         setHasMoreThreads(threadData.has_more)
         setSettings(settingData)
         setBots(botData)
+        setBotGroups(groupData.groups || [])
+        setPrimaryBotId(primaryData.bot?.id || null)
       })
       .catch((loadError: unknown) => {
         if (active && !(loadError instanceof UnauthorizedError)) {
@@ -1481,6 +1488,64 @@ function App() {
     }
   }
 
+  async function setPrimaryBot(botId: string) {
+    const response = await fetch('/api/bots/primary', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ bot_id: botId }),
+    })
+    if (!response.ok) await apiError('Primary Bot could not be changed.', response)
+    const data = await response.json() as { bot: BotProfile }
+    setPrimaryBotId(data.bot.id)
+  }
+
+  async function createBotGroup(title: string, botIds: string[], coordinatorBotId: string) {
+    const response = await fetch('/api/bot-groups', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        title,
+        bot_ids: botIds,
+        coordinator_bot_id: coordinatorBotId,
+      }),
+    })
+    if (!response.ok) await apiError('Group conversation could not be created.', response)
+    const group = await response.json() as BotGroup
+    setBotGroups((current) => [group, ...current.filter((item) => item.thread_id !== group.thread_id)])
+    setThreads((current) => [
+      {
+        thread_id: group.thread_id,
+        title: group.title,
+        created_at: group.created_at,
+        updated_at: group.updated_at,
+        preview: '',
+        message_count: 0,
+      },
+      ...current.filter((item) => item.thread_id !== group.thread_id),
+    ])
+    setActiveBotId(null)
+    navigateThread(group.thread_id)
+  }
+
+  function openBotGroup(group: BotGroup) {
+    setBotGroups((current) => [group, ...current.filter((item) => item.thread_id !== group.thread_id)])
+    setThreads((current) => [
+      {
+        thread_id: group.thread_id,
+        title: group.title,
+        created_at: group.created_at,
+        updated_at: group.updated_at,
+        preview: group.preview || '',
+        message_count: group.message_count || 0,
+      },
+      ...current.filter((item) => item.thread_id !== group.thread_id),
+    ])
+    setActiveBotId(null)
+    navigateThread(group.thread_id)
+  }
+
   async function createBot(
     name: string,
     instructions: string,
@@ -1495,6 +1560,7 @@ function App() {
     if (!response.ok) await apiError('The bot could not be created.', response)
     const bot = (await response.json()) as BotProfile
     setBots((current) => [...current.filter((item) => item.id !== bot.id), bot])
+    if (!primaryBotId) setPrimaryBotId(bot.id)
     const threadResponse = await fetch(`/api/bots/${encodeURIComponent(bot.id)}/threads`, {
       method: 'POST', credentials: 'same-origin',
     })
@@ -1526,6 +1592,10 @@ function App() {
     })
     if (!response.ok) await apiError('The bot could not be deleted.', response)
     setBots((current) => current.filter((bot) => bot.id !== botId))
+    if (primaryBotId === botId) {
+      const primary = await getJson<{ bot: BotProfile | null }>('/api/bots/primary').catch(() => ({ bot: null }))
+      setPrimaryBotId(primary.bot?.id || null)
+    }
     if (activeBotId === botId) {
       setActiveBotId(null)
         navigateHome()
@@ -1853,7 +1923,22 @@ function App() {
               const eventType = eventData.type
               const data = eventData.data || {}
 
-              if (eventType === 'token') {
+              if (eventType === 'bot_start') {
+                setMessages((current) =>
+                  current.map((msg) => msg.id === assistantId
+                    ? {
+                        ...msg,
+                        content: '',
+                        tools: [],
+                        parts: [],
+                        sender_bot_id: typeof data.bot_id === 'string' ? data.bot_id : null,
+                        sender_bot_name: typeof data.bot_name === 'string' ? data.bot_name : null,
+                        pending: true,
+                        failed: false,
+                      }
+                    : msg),
+                )
+              } else if (eventType === 'token') {
                 const token = String(data.token || '')
                 if (!token) continue
                 setMessages((current) =>
@@ -1978,6 +2063,8 @@ function App() {
                         ...msg,
                         content: finalContent || msg.content,
                         parts: currentParts,
+                        sender_bot_id: typeof data.bot_id === 'string' ? data.bot_id : msg.sender_bot_id,
+                        sender_bot_name: typeof data.bot_name === 'string' ? data.bot_name : msg.sender_bot_name,
                         turn_id: turnId,
                         variants: turnId === undefined ? msg.variants : [variant],
                         selected_version: 1,
@@ -2069,6 +2156,15 @@ function App() {
         if (!receivedTerminalEvent && !controller.signal.aborted) {
           throw new Error('The connection ended before Orbit finished the response. Your message was not automatically resent.')
         }
+        if (botGroups.some((group) => group.thread_id === threadId)) {
+          const history = await getJson<ThreadHistoryResponse>(
+            `/threads/${encodeURIComponent(threadId) }?limit=100&include_extras=false`,
+          )
+          setMessages(history.messages)
+          setHasOlderMessages(history.has_more_messages)
+          const groups = await getJson<{ groups: BotGroup[] }>('/api/bot-groups').catch(() => ({ groups: botGroups }))
+          setBotGroups(groups.groups || botGroups)
+        }
         void refreshThreads()
       } catch (sendError) {
         if (controller.signal.aborted) {
@@ -2109,7 +2205,7 @@ function App() {
         setSending(false)
       }
     },
-    [activeThreadId, attachments, input, messages, refreshThreads, sending, settings.model, settings.provider_index, hitlRequest, pendingRoutineExecution],
+    [activeThreadId, attachments, input, messages, refreshThreads, sending, settings.model, settings.provider_index, hitlRequest, pendingRoutineExecution, botGroups],
   )
 
   const handleHITLSubmit = useCallback(
@@ -2653,6 +2749,7 @@ function App() {
   }
 
   const currentThread = threads.find((thread) => thread.thread_id === activeThreadId)
+  const activeGroup = botGroups.find((group) => group.thread_id === activeThreadId) ?? null
   const sidebarExpanded = sidebarOpen
 
   if (authLoading) {
@@ -2706,6 +2803,14 @@ function App() {
       <ThreadSidebar
         user={currentUser}
         bots={bots}
+        groups={botGroups}
+        primaryBotId={primaryBotId}
+        onCreateGroup={createBotGroup}
+        onOpenGroup={(group) => {
+          openBotGroup(group)
+          if (!isLargeScreen) setSidebarOpen(false)
+        }}
+        onSetPrimaryBot={setPrimaryBot}
         activeBotId={activeBotId}
         onCreateBot={async (name, instructions, description, personality, capabilities) => {
           await createBot(name, instructions, description, personality, capabilities)
@@ -3041,6 +3146,7 @@ function App() {
                   navigateMarketplace()
                 }}
                 activeBot={bots.find((b) => b.id === activeBotId) ?? null}
+                activeGroup={activeGroup}
               />
             </div>
 
