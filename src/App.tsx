@@ -2040,7 +2040,8 @@ function App() {
                   }),
                 )
               } else if (eventType === 'done') {
-                receivedTerminalEvent = true
+                const isGroupTurn = botGroups.some((group) => group.thread_id === threadId)
+                if (!isGroupTurn) receivedTerminalEvent = true
                 const finalContent = collapseRepeatedResponse(String(data.content || ''))
                 const turnId =
                   typeof data.turn_id === 'number' || typeof data.turn_id === 'string'
@@ -2085,6 +2086,8 @@ function App() {
                     return msg
                   }),
                 )
+              } else if (eventType === 'group_done') {
+                receivedTerminalEvent = true
               } else if (eventType === 'ask_question' || eventType === 'interrupt') {
                 const qData = (data || {}) as Record<string, unknown>
                 const rawQuestions = Array.isArray(qData.questions) ? qData.questions : []
