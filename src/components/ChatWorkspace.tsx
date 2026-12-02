@@ -60,8 +60,6 @@ type ChatWorkspaceProps = {
   onOpenSkills?: () => void
   onBrowseSkills?: () => void
   activeBot?: BotProfile | null
-  onNewBotSession?: () => void
-  onOpenBotHome?: () => void
 }
 
 function formatToolName(name: string) {
@@ -240,8 +238,6 @@ function parseHistoricalProactiveCard(content: string, createdAt?: string) {
 export function ChatWorkspace(props: ChatWorkspaceProps) {
   const {
     activeBot = null,
-    onNewBotSession,
-    onOpenBotHome,
     loadingThread,
     messages,
     hasOlderMessages,
@@ -627,34 +623,10 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                   <div className="bot-workspace-copy">
                     <div className="bot-workspace-title-row">
                       <strong>{activeBot.name}</strong>
-                      <span className="bot-workspace-pill">Isolated Workspace &amp; Memory</span>
+                      <span className="bot-workspace-pill">Permanent DM · Isolated Memory &amp; Workspace</span>
                     </div>
                     {activeBot.description && <p>{activeBot.description}</p>}
                   </div>
-                </div>
-                <div className="bot-workspace-actions">
-                  {onOpenBotHome && (
-                    <button
-                      type="button"
-                      className="bot-workspace-btn"
-                      onClick={onOpenBotHome}
-                      title={`View all ${activeBot.name} sessions & instructions`}
-                    >
-                      <Icon name="chevronLeft" size={13} />
-                      <span>All sessions</span>
-                    </button>
-                  )}
-                  {onNewBotSession && (
-                    <button
-                      type="button"
-                      className="bot-workspace-btn"
-                      onClick={onNewBotSession}
-                      title={`Start a new ${activeBot.name} session`}
-                    >
-                      <Icon name="plus" size={13} />
-                      <span>New session</span>
-                    </button>
-                  )}
                 </div>
               </div>
             )}
@@ -1051,6 +1023,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                                         <Icon name="refresh" size={15} />
                                         <span>Regenerate response</span>
                                       </button>
+                                      {!activeBot && (
                                       <button
                                         role="menuitem"
                                         onClick={() => void branchFromMessage(message)}
@@ -1059,6 +1032,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                                         <Icon name="branch" size={15} />
                                         <span>Branch in new chat</span>
                                       </button>
+                                      )}
                                     </div>
                                   )}
                                 </div>

@@ -51,7 +51,6 @@ type ThreadSidebarProps = {
   ) => Promise<void>
   onDeleteBot: (botId: string) => Promise<void>
   onOpenBot: (bot: BotProfile) => void
-  onStartBotSession: (botId: string) => Promise<void>
   requestedBotAction?: { botId: string; mode: 'settings' | 'capabilities'; nonce: number } | null
 }
 
@@ -96,14 +95,10 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     onUpdateBot,
     onDeleteBot,
     onOpenBot,
-    onStartBotSession,
     requestedBotAction = null,
   } = props
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
-  const [expandedBotIds, setExpandedBotIds] = useState<string[]>([])
-  const [collapsedActiveBotId, setCollapsedActiveBotId] = useState<string | null>(null)
-  const [startingBotSessionId, setStartingBotSessionId] = useState<string | null>(null)
   const [createBotOpen, setCreateBotOpen] = useState(false)
   const [capabilitiesBot, setCapabilitiesBot] = useState<BotProfile | null>(null)
   const [editingBot, setEditingBot] = useState<BotProfile | null>(null)
@@ -275,86 +270,30 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
             </button>
           </div>
           <div className="bot-list">
-            {bots.map((bot) => {
-              const expanded = expandedBotIds.includes(bot.id) ||
-                (activeBotId === bot.id && collapsedActiveBotId !== bot.id)
-              const botSessions = visibleThreads.filter((thread) => thread.bot_id === bot.id)
-              return (
-                <div className="bot-entry" key={bot.id}>
-                  <div className="bot-row-wrap">
-                    <button
-                      type="button"
-                      className={`bot-row ${activeBotId === bot.id ? 'selected' : ''}`}
-                      onClick={() => {
-                        if (activeBotId !== bot.id) setCollapsedActiveBotId(null)
-                        onOpenBot(bot)
-                      }}
-                      title={`Open ${bot.name} home`}
-                    >
-                      <Icon name="sparkles" size={15} />
-                      <span>{bot.name}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`bot-sessions-toggle ${expanded ? 'expanded' : ''}`}
-                      onClick={() => {
-                        setExpandedBotIds((current) => expanded
-                          ? current.filter((id) => id !== bot.id)
-                          : current.includes(bot.id) ? current : [...current, bot.id])
-                        if (activeBotId === bot.id) setCollapsedActiveBotId(expanded ? bot.id : null)
-                      }}
-                      aria-label={`${expanded ? 'Collapse' : 'Expand'} ${bot.name} conversations`}
-                      aria-expanded={expanded}
-                      title={`Show ${bot.name} conversations`}
-                    >
-                      <Icon name="chevronRight" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="bot-edit-button"
-                      onClick={() => openBotSettings(bot)}
-                      title={`Edit ${bot.name} settings`}
-                      aria-label={`Edit ${bot.name} settings`}
-                    >
-                      <Icon name="edit" size={13} />
-                    </button>
-                  </div>
-                  {expanded && (
-                    <div className="bot-session-list" aria-label={`${bot.name} conversations`}>
-                      <button
-                        type="button"
-                        className="bot-session-new"
-                        disabled={startingBotSessionId === bot.id}
-                        onClick={async () => {
-                          setStartingBotSessionId(bot.id)
-                          try {
-                            await onStartBotSession(bot.id)
-                          } finally {
-                            setStartingBotSessionId(null)
-                          }
-                        }}
-                      >
-                        <Icon name="plus" size={12} />
-                        <span>{startingBotSessionId === bot.id ? 'Creating…' : 'New conversation'}</span>
-                      </button>
-                      {botSessions.map((session) => (
-                        <button
-                          type="button"
-                          key={session.thread_id}
-                          className={`bot-session-row ${session.thread_id === activeThreadId ? 'selected' : ''}`}
-                          onClick={() => navigateThread(session.thread_id)}
-                          title={session.title?.trim() || session.preview?.trim() || 'New conversation'}
-                        >
-                          <Icon name="chat" size={12} />
-                          <span>{session.title?.trim() || session.preview?.trim() || 'New conversation'}</span>
-                        </button>
-                      ))}
-                      {!botSessions.length && <span className="bot-session-status">No conversations yet</span>}
-                    </div>
-                  )}
+            {bots.map((bot) => (
+              <div className="bot-entry" key={bot.id}>
+                <div className="bot-row-wrap">
+                  <button
+                    type="button"
+                    className={`bot-row ${activeBotId === bot.id ? 'selected' : ''}`}
+                    onClick={() => onOpenBot(bot)}
+                    title={`Open ${bot.name} DM`}
+                  >
+                    <Icon name="sparkles" size={15} />
+                    <span>{bot.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="bot-edit-button"
+                    onClick={() => openBotSettings(bot)}
+                    title={`Edit ${bot.name} settings`}
+                    aria-label={`Edit ${bot.name} settings`}
+                  >
+                    <Icon name="edit" size={13} />
+                  </button>
                 </div>
-              )
-            })}
+              </div>
+            ))}
             {!bots.length && <p className="empty-bots">Your bots will appear here.</p>}
           </div>
           <div className="sidebar-section-divider">
