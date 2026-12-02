@@ -2051,3 +2051,76 @@ dialog.thread-delete-dialog {
   .bot-dm-layout .composer-container { padding: 8px 9px max(10px,env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion:reduce) { .bot-chat-header-action { transition: none; } }
+
+
+/* Shared Bot group conversations */
+.bot-group-banner {
+  width: min(100% - 40px, 760px);
+  margin: 18px auto 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.025);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bot-group-banner-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.bot-group-banner-top p,
+.bot-group-mention-hint {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.bot-group-coordinator-label {
+  color: var(--accent-cyan, #75d7e5);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.bot-group-member-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bot-group-member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 25px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-soft);
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 11px;
+}
+.bot-group-member-chip.coordinator {
+  border-color: rgba(117, 215, 229, 0.28);
+  color: var(--text-main);
+}
+.bot-group-member-chip small,
+.bot-speaker-coordinator {
+  color: var(--accent-cyan, #75d7e5);
+  font-size: 10px;
+}
+.bot-group-layout .chat-scroll {
+  padding-top: 10px;
+}
+.bot-group-layout .bot-message-author {
+  margin-bottom: 8px;
+}
+@media (max-width: 640px) {
+  .bot-group-banner {
+    width: calc(100% - 24px);
+    margin-top: 10px;
+    padding: 12px;
+  }
+  .bot-group-banner-top {
+    flex-direction: column;
+  }
+}

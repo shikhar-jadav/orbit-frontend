@@ -43,6 +43,8 @@ export type MessagePart =
 
 export type Message = {
   id: string | number
+  sender_bot_id?: string | null
+  sender_bot_name?: string | null
   role: MessageRole
   content: string
   turn_id?: string | number
@@ -82,6 +84,27 @@ export type BotCapabilities = {
 
 export type BotCapabilityCatalog = MarketplaceCatalog & {
   builtin_tools: { id: string; name: string; description: string }[]
+}
+
+export type BotGroupMember = {
+  id: string
+  name: string
+  description?: string
+  position?: number
+  is_coordinator?: boolean
+}
+
+export type BotGroup = {
+  thread_id: string
+  user_id: string
+  title: string
+  coordinator_bot_id: string
+  created_at: string
+  updated_at: string
+  preview?: string | null
+  message_count?: number
+  is_group?: boolean
+  members: BotGroupMember[]
 }
 
 export type BotProfile = {

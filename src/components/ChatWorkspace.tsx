@@ -12,7 +12,7 @@ import { WorkspaceFileWidget } from './WorkspaceFileWidget'
 import { HumanInTheLoopCard } from './HumanInTheLoopCard'
 import { deduplicateMessageParts, extractRemainingMessageText } from './messagePartUtils'
 import { RoutineSetupCard, ProactiveAlertCard } from './ProactiveChatCards'
-import type { BotProfile, Message, Thread, ToolEvent, HITLCardRequest, HITLSubmission } from './types'
+import type { BotGroup, BotProfile, Message, Thread, ToolEvent, HITLCardRequest, HITLSubmission } from './types'
 import type { CanvasItem } from './UniversalCanvas'
 import './ChatWorkspace.css'
 
@@ -60,6 +60,7 @@ type ChatWorkspaceProps = {
   onOpenSkills?: () => void
   onBrowseSkills?: () => void
   activeBot?: BotProfile | null
+  activeGroup?: BotGroup | null
 }
 
 function formatMessageTime(value?: string) {
@@ -245,6 +246,7 @@ function parseHistoricalProactiveCard(content: string, createdAt?: string) {
 export function ChatWorkspace(props: ChatWorkspaceProps) {
   const {
     activeBot = null,
+    activeGroup = null,
     loadingThread,
     messages,
     hasOlderMessages,
@@ -621,7 +623,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
   const botSkillCount = Array.isArray(botCaps?.skill_ids) ? botCaps.skill_ids.length : 0
 
   return (
-          <div className={`chat-layout ${!loadingThread && !messages.length ? 'empty-chat' : ''} ${activeBot ? 'bot-dm-layout' : ''}`}>
+          <div className={`chat-layout ${!loadingThread && !messages.length ? 'empty-chat' : ''} ${activeBot ? 'bot-dm-layout' : ''} ${activeGroup ? 'bot-group-layout' : ''}`}>
             {activeBot && (
               <div className="bot-workspace-banner" role="region" aria-label={`Chat with ${activeBot.name}`}>
                 <div className="bot-workspace-identity">
@@ -648,6 +650,32 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                     <span>Connections</span>
                   </button>
                 )}
+              </div>
+            )}
+            {activeGroup && (
+              <div className="bot-group-banner" role="region" aria-label={`Group chat with ${activeGroup.members.length} Bots`}>
+                <div className="bot-group-banner-top">
+                  <div>
+                    <div className="bot-workspace-title-row">
+                      <strong>{activeGroup.title}</strong>
+                      <span className="bot-workspace-pill">Group chat</span>
+                    </div>
+                    <p>{activeGroup.members.length} Bots · one shared conversation</p>
+                  </div>
+                  <span className="bot-group-coordinator-label">
+                    Coordinator: {activeGroup.members.find((member) => member.id === activeGroup.coordinator_bot_id)?.name || 'Primary Bot'}
+                  </span>
+                </div>
+                <div className="bot-group-member-list">
+                  {activeGroup.members.map((member) => (
+                    <span className={`bot-group-member-chip ${member.id === activeGroup.coordinator_bot_id ? 'coordinator' : ''}`} key={member.id}>
+                      <Icon name="orbit" size={12} />
+                      {member.name}
+                      {member.id === activeGroup.coordinator_bot_id && <small>Primary</small>}
+                    </span>
+                  ))}
+                </div>
+                <p className="bot-group-mention-hint">Mention a Bot in your message to hand it a task, e.g. {activeGroup.members[0] ? `@${activeGroup.members[0].name}` : '@Bot'}.</p>
               </div>
             )}
             <div className="chat-scroll" ref={scrollRef}>
@@ -839,7 +867,15 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                               <span className="bot-message-mini-avatar" aria-hidden="true">
                                 <Icon name="orbit" size={12} />
                               </span>
-                              <span>{activeBot.name}</span>
+                              <span>
+                                {activeBot?.name ||
+                                  activeGroup?.members.find((member) => member.id === message.sender_bot_id)?.name ||
+                                  message.sender_bot_name ||
+                                  'Group Bot'}
+                              </span>
+                              {activeGroup?.coordinator_bot_id === message.sender_bot_id && (
+                                <small className="bot-speaker-coordinator">Coordinator</small>
+                              )}
                               {message.created_at && (
                                 <time dateTime={message.created_at}>{formatMessageTime(message.created_at)}</time>
                               )}
@@ -1174,6 +1210,10 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                         placeholder={
                           hitlRequest
                             ? '+ Or reply directly...'
+                            : activeGroup
+                            ? (sendShortcut === 'ctrl_enter'
+                              ? 'Message the group... (Ctrl+Enter to send)'
+                              : 'Message the group...')
                             : activeBot
                             ? (sendShortcut === 'ctrl_enter'
                               ? `Message ${activeBot.name}... (Ctrl+Enter to send)`
