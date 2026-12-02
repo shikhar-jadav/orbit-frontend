@@ -1043,3 +1043,153 @@
 .bot-delete-button { margin-right: auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 9px; padding: 9px 12px; color: #ef6b6b; background: rgba(239, 68, 68, 0.07); cursor: pointer; font: inherit; }
 .bot-delete-button:hover:not(:disabled) { background: rgba(239, 68, 68, 0.14); }
 .bot-delete-button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+
+/* Multi-Bot group navigation and creation */
+.bot-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 28px;
+  color: var(--text-faint);
+  border-radius: 6px;
+  opacity: 0;
+}
+.bot-row-wrap:hover .bot-primary-button,
+.bot-primary-button:focus-visible,
+.bot-primary-button:disabled {
+  opacity: 1;
+}
+.bot-primary-button:disabled {
+  color: var(--accent-cyan, #75d7e5);
+}
+.bot-primary-button:hover:not(:disabled) {
+  color: var(--accent-cyan, #75d7e5);
+  background: var(--bg-hover);
+}
+.primary-bot-mark {
+  margin-left: auto;
+  color: var(--accent-cyan, #75d7e5);
+  font-size: 9px;
+  font-weight: 600;
+}
+.bot-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px 0 8px;
+}
+.bot-group-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 8px;
+  color: var(--text-soft);
+  text-align: left;
+  border-radius: 8px;
+}
+.bot-group-row:hover,
+.bot-group-row.selected {
+  background: var(--bg-hover);
+  color: var(--text-main);
+}
+.bot-group-row-icon {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: rgba(255,255,255,.055);
+  flex: 0 0 auto;
+}
+.bot-group-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bot-group-row-copy strong {
+  font-size: 12px;
+  font-weight: 550;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bot-group-row-copy small {
+  color: var(--text-faint);
+  font-size: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bot-group-picker-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 7px 0;
+  color: var(--text-main);
+  font-size: 12px;
+}
+.bot-group-picker-heading small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.bot-group-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px;
+}
+.bot-group-picker-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.bot-group-picker-option:hover {
+  background: var(--bg-hover);
+}
+.bot-group-picker-option input {
+  accent-color: var(--accent-glow);
+}
+.bot-group-picker-option span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+  flex: 1;
+}
+.bot-group-picker-option b {
+  color: var(--text-main);
+  font-size: 12px;
+}
+.bot-group-picker-option small {
+  color: var(--text-muted);
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bot-group-picker-option em {
+  color: var(--accent-cyan, #75d7e5);
+  font-size: 10px;
+  font-style: normal;
+}
+.bot-group-create-hint {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 8px 0;
+}

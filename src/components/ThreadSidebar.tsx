@@ -4,7 +4,7 @@ import type { Dispatch, RefObject, SetStateAction } from 'react'
 import { Icon } from './Icon'
 import { BotCreationWizard } from './BotCreationWizard'
 import { Tooltip } from './Tooltip'
-import type { AuthUser, BotProfile, BotCapabilities, SettingsSection, SidebarThread, Thread } from './types'
+import type { AuthUser, BotGroup, BotProfile, BotCapabilities, SettingsSection, SidebarThread, Thread } from './types'
 import { computeInitials } from './userUtils'
 import './ThreadSidebar.css'
 
@@ -43,6 +43,11 @@ type ThreadSidebarProps = {
   onPreloadMarketplace?: () => void
   onPreloadRoutines?: () => void
   bots: BotProfile[]
+  groups: BotGroup[]
+  primaryBotId?: string | null
+  onCreateGroup: (title: string, botIds: string[], coordinatorBotId: string) => Promise<void>
+  onOpenGroup: (group: BotGroup) => void
+  onSetPrimaryBot: (botId: string) => Promise<void>
   activeBotId?: string | null
   onCreateBot: (name: string, instructions: string, description: string, personality: string, capabilities: BotCapabilities) => Promise<void>
   onUpdateBot: (
@@ -89,6 +94,11 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     onPreloadMarketplace,
     onPreloadRoutines,
     bots,
+    groups,
+    primaryBotId = null,
+    onCreateGroup,
+    onOpenGroup,
+    onSetPrimaryBot,
     activeBotId = null,
     onCreateBot,
     onUpdateBot,
@@ -98,6 +108,12 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [createBotOpen, setCreateBotOpen] = useState(false)
+  const [createGroupOpen, setCreateGroupOpen] = useState(false)
+  const [groupTitle, setGroupTitle] = useState('')
+  const [groupBotIds, setGroupBotIds] = useState<string[]>([])
+  const [groupCoordinatorId, setGroupCoordinatorId] = useState('')
+  const [groupSaving, setGroupSaving] = useState(false)
+  const [groupError, setGroupError] = useState('')
   const [capabilitiesBot, setCapabilitiesBot] = useState<BotProfile | null>(null)
   const [editingBot, setEditingBot] = useState<BotProfile | null>(null)
   const [editBotName, setEditBotName] = useState('')
@@ -147,6 +163,38 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     } finally {
       setEditBotSaving(false)
     }
+  }
+
+  async function submitBotGroup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (groupSaving) return
+    if (groupBotIds.length < 2) {
+      setGroupError('Select at least two Bots.')
+      return
+    }
+    const coordinator = groupCoordinatorId && groupBotIds.includes(groupCoordinatorId)
+      ? groupCoordinatorId
+      : (primaryBotId && groupBotIds.includes(primaryBotId) ? primaryBotId : groupBotIds[0])
+    setGroupSaving(true)
+    setGroupError('')
+    try {
+      await onCreateGroup(groupTitle.trim() || 'New group', groupBotIds, coordinator)
+      setCreateGroupOpen(false)
+      setGroupTitle('')
+      setGroupBotIds([])
+      setGroupCoordinatorId('')
+    } catch (error) {
+      setGroupError(error instanceof Error ? error.message : 'Could not create this group.')
+    } finally {
+      setGroupSaving(false)
+    }
+  }
+
+  function toggleGroupBot(botId: string) {
+    setGroupBotIds((current) => current.includes(botId)
+      ? current.filter((id) => id !== botId)
+      : current.length >= 6 ? current : [...current, botId])
+    setGroupError('')
   }
 
   function openBotSettings(bot: BotProfile) {
@@ -266,6 +314,17 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
                   >
                     <Icon name="sparkles" size={15} />
                     <span>{bot.name}</span>
+                    {primaryBotId === bot.id && <small className="primary-bot-mark">Primary</small>}
+                  </button>
+                  <button
+                    type="button"
+                    className="bot-primary-button"
+                    onClick={() => void onSetPrimaryBot(bot.id)}
+                    title={primaryBotId === bot.id ? `${bot.name} is your Primary Bot` : `Make ${bot.name} your Primary Bot`}
+                    aria-label={primaryBotId === bot.id ? `${bot.name} is Primary Bot` : `Make ${bot.name} Primary Bot`}
+                    disabled={primaryBotId === bot.id}
+                  >
+                    <Icon name="checkCircle" size={13} />
                   </button>
                   <button
                     type="button"
@@ -280,6 +339,43 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
               </div>
             ))}
             {!bots.length && <p className="empty-bots">Your bots will appear here.</p>}
+          </div>
+          <div className="sidebar-section-divider bot-section-heading">
+            <span className="section-label">Group chats</span>
+            <button
+              type="button"
+              className="bot-create-button"
+              onClick={() => {
+                setGroupBotIds(primaryBotId ? [primaryBotId] : [])
+                setGroupCoordinatorId(primaryBotId || '')
+                setGroupTitle('')
+                setGroupError('')
+                setCreateGroupOpen(true)
+              }}
+              aria-label="Create group chat"
+              title="Create group chat"
+              disabled={bots.length < 2}
+            >
+              <Icon name="users" size={14} />
+            </button>
+          </div>
+          <div className="bot-group-list">
+            {groups.map((group) => (
+              <button
+                type="button"
+                className={`bot-group-row ${activeThreadId === group.thread_id ? 'selected' : ''}`}
+                key={group.thread_id}
+                onClick={() => onOpenGroup(group)}
+                title={`Open ${group.title}`}
+              >
+                <span className="bot-group-row-icon"><Icon name="users" size={14} /></span>
+                <span className="bot-group-row-copy">
+                  <strong>{group.title}</strong>
+                  <small>{group.members.map((member) => member.name).join(' · ')}</small>
+                </span>
+              </button>
+            ))}
+            {!groups.length && <p className="empty-bots">Create a chat with multiple Bots.</p>}
           </div>
           <div className="sidebar-section-divider">
             <span className="section-label">Recent chats</span>
@@ -650,6 +746,52 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
             await onCreateBot(value.name, value.instructions, value.description, value.personality, value.capabilities)
           }}
         />
+      )}
+      {createGroupOpen && (
+        <div className="bot-modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !groupSaving) setCreateGroupOpen(false)
+        }}>
+          <form className="bot-create-modal bot-group-create-modal" role="dialog" aria-modal="true" aria-labelledby="bot-group-create-title" onSubmit={(event) => void submitBotGroup(event)}>
+            <div className="bot-modal-heading">
+              <div>
+                <h2 id="bot-group-create-title">Create a group chat</h2>
+                <p>Bring 2–6 specialist Bots into one shared conversation.</p>
+              </div>
+              <button type="button" className="bot-modal-close" onClick={() => setCreateGroupOpen(false)} disabled={groupSaving} aria-label="Close">×</button>
+            </div>
+            <label className="bot-form-field">
+              <span>Group name</span>
+              <input autoFocus value={groupTitle} onChange={(event) => setGroupTitle(event.target.value)} maxLength={72} placeholder="e.g. Product launch team" />
+            </label>
+            <div className="bot-group-picker-heading">
+              <strong>Choose Bots</strong>
+              <small>{groupBotIds.length}/6 selected · at least 2 required</small>
+            </div>
+            <div className="bot-group-picker">
+              {bots.map((bot) => (
+                <label className="bot-group-picker-option" key={bot.id}>
+                  <input type="checkbox" checked={groupBotIds.includes(bot.id)} onChange={() => toggleGroupBot(bot.id)} disabled={!groupBotIds.includes(bot.id) && groupBotIds.length >= 6} />
+                  <span><b>{bot.name}</b><small>{bot.description || 'Independent Bot'}</small></span>
+                  {primaryBotId === bot.id && <em>Primary</em>}
+                </label>
+              ))}
+            </div>
+            <label className="bot-form-field">
+              <span>Group coordinator</span>
+              <select value={groupCoordinatorId} onChange={(event) => setGroupCoordinatorId(event.target.value)}>
+                {bots.filter((bot) => groupBotIds.includes(bot.id)).map((bot) => (
+                  <option key={bot.id} value={bot.id}>{bot.name}{bot.id === primaryBotId ? ' · Primary' : ''}</option>
+                ))}
+              </select>
+            </label>
+            <p className="bot-group-create-hint">The coordinator leads the conversation. Mention other Bots by name, like @Research Bot, to delegate work to them.</p>
+            {groupError && <p className="bot-modal-error" role="alert">{groupError}</p>}
+            <div className="bot-modal-actions">
+              <button type="button" className="bot-modal-cancel" onClick={() => setCreateGroupOpen(false)} disabled={groupSaving}>Cancel</button>
+              <button type="submit" className="bot-modal-submit" disabled={groupSaving || groupBotIds.length < 2}>{groupSaving ? 'Creating…' : 'Create group'}</button>
+            </div>
+          </form>
+        </div>
       )}
       {capabilitiesBot && (
         <BotCreationWizard
