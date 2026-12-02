@@ -382,8 +382,8 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
           </div>
 
           <div className="recents-scroll">
-            {visibleThreads.filter((thread) => !thread.bot_id).length ? (
-              visibleThreads.filter((thread) => !thread.bot_id).map((thread) => (
+            {visibleThreads.filter((thread) => !thread.bot_id && !groups.some((group) => group.thread_id === thread.thread_id)).length ? (
+              visibleThreads.filter((thread) => !thread.bot_id && !groups.some((group) => group.thread_id === thread.thread_id)).map((thread) => (
                 <div
                   className={`recent-item ${thread.depth ? 'branch-thread' : ''} ${
                     thread.thread_id === activeThreadId ? 'selected' : ''
