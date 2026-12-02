@@ -51,7 +51,6 @@ type ThreadSidebarProps = {
   ) => Promise<void>
   onDeleteBot: (botId: string) => Promise<void>
   onOpenBot: (bot: BotProfile) => void
-  requestedBotAction?: { botId: string; mode: 'settings' | 'capabilities'; nonce: number } | null
 }
 
 export function ThreadSidebar(props: ThreadSidebarProps) {
@@ -95,7 +94,6 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
     onUpdateBot,
     onDeleteBot,
     onOpenBot,
-    requestedBotAction = null,
   } = props
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -109,19 +107,6 @@ export function ThreadSidebar(props: ThreadSidebarProps) {
   const [editBotSaving, setEditBotSaving] = useState(false)
   const [editBotError, setEditBotError] = useState('')
   const [editBotDeleting, setEditBotDeleting] = useState(false)
-  useEffect(() => {
-    if (!requestedBotAction) return
-    const target = bots.find((b) => b.id === requestedBotAction.botId)
-    if (!target) return
-    const timer = window.setTimeout(() => {
-      if (requestedBotAction.mode === 'capabilities') {
-        setCapabilitiesBot(target)
-      } else {
-        openBotSettings(target)
-      }
-    }, 0)
-    return () => window.clearTimeout(timer)
-  }, [requestedBotAction]) // eslint-disable-line react-hooks/exhaustive-deps
   const initials = computeInitials(user.display_name)
 
   useEffect(() => {

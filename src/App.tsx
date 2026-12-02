@@ -443,7 +443,6 @@ function App() {
   const [threads, setThreads] = useState<Thread[]>([])
   const [bots, setBots] = useState<BotProfile[]>([])
   const [activeBotId, setActiveBotId] = useState<string | null>(null)
-  const [requestedBotAction, setRequestedBotAction] = useState<{ botId: string; mode: 'settings' | 'capabilities'; nonce: number } | null>(null)
   const [hasMoreThreads, setHasMoreThreads] = useState(false)
   const [loadingMoreThreads, setLoadingMoreThreads] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
@@ -2718,7 +2717,6 @@ function App() {
           openBot(bot)
           if (!isLargeScreen) setSidebarOpen(false)
         }}
-        requestedBotAction={requestedBotAction}
         sidebarExpanded={sidebarExpanded}
         navigateHome={() => {
           navigateHome()
