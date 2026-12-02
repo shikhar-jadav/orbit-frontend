@@ -1970,3 +1970,84 @@ dialog.thread-delete-dialog {
   background: rgba(255, 255, 255, 0.09);
   border-color: rgba(255, 255, 255, 0.22);
 }
+
+
+/* -------------------- PERSISTENT BOT DM / MESSAGING APP UI -------------------- */
+.bot-dm-layout { min-height: 0; background: #101010; }
+.bot-dm-layout .bot-workspace-banner {
+  min-height: 68px; padding: 10px clamp(14px, 2.4vw, 26px);
+  background: rgba(20,20,20,.96); border-bottom: 1px solid rgba(255,255,255,.075);
+  backdrop-filter: blur(18px);
+}
+.bot-dm-layout .bot-workspace-identity { gap: 12px; }
+.bot-dm-layout .bot-workspace-avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: linear-gradient(145deg,#37304d,#24202f);
+  border: 1px solid rgba(184,160,255,.26); color: #d5c5ff;
+}
+.bot-dm-layout .bot-workspace-title-row { gap: 7px; }
+.bot-dm-layout .bot-workspace-title-row strong { font-size: 14px; letter-spacing: -.01em; }
+.bot-dm-layout .bot-workspace-pill {
+  padding: 2px 7px; color: #bba8f5; background: rgba(155,124,255,.10);
+  border-color: rgba(155,124,255,.18); font-size: 10px;
+}
+.bot-dm-layout .bot-workspace-copy p { max-width: min(52vw,560px); margin-top: 3px; font-size: 11.5px; }
+.bot-chat-header-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 36px; padding: 0 12px; border: 1px solid rgba(255,255,255,.10);
+  border-radius: 999px; color: rgba(255,255,255,.78); background: rgba(255,255,255,.045);
+  font: inherit; font-size: 12px; cursor: pointer;
+  transition: background 140ms ease,border-color 140ms ease,color 140ms ease;
+}
+.bot-chat-header-action:hover { color: #fff; border-color: rgba(184,160,255,.30); background: rgba(155,124,255,.11); }
+.bot-dm-layout .chat-scroll { padding: 22px clamp(14px,3vw,30px) 18px; }
+.bot-dm-layout .messages-inner { max-width: 900px; gap: 18px; padding: 8px 0 22px; }
+.bot-dm-layout .message-entry { content-visibility: visible; contain: none; scroll-margin-block: 14px; }
+.bot-dm-layout .user-entry { align-items: flex-end; }
+.bot-dm-layout .user-message-wrapper { max-width: min(78%,680px); gap: 4px; }
+.bot-dm-layout .user-bubble {
+  padding: 10px 15px; border: 1px solid rgba(171,148,255,.15);
+  border-radius: 19px 19px 5px 19px; background: #5542a0; color: #fff;
+  font-size: 14px; line-height: 1.55; box-shadow: none;
+}
+.bot-dm-layout .assistant-entry { align-items: flex-start; }
+.bot-dm-layout .assistant-message-wrapper { width: min(100%,820px); gap: 6px; }
+.bot-message-author { display: flex; align-items: center; gap: 7px; padding-left: 2px; color: rgba(255,255,255,.72); font-size: 11px; font-weight: 600; }
+.bot-message-mini-avatar {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border-radius: 50%; color: #d3c2ff; background: #302940; border: 1px solid rgba(184,160,255,.18);
+}
+.bot-message-author time,.bot-message-time { color: rgba(255,255,255,.36); font-size: 10px; font-weight: 400; }
+.bot-dm-layout .assistant-content {
+  width: auto; max-width: min(92%,790px); align-self: flex-start; padding: 12px 15px;
+  border: 1px solid rgba(255,255,255,.065); border-radius: 5px 19px 19px 19px;
+  background: #202020; color: rgba(255,255,255,.92); font-size: 14px; line-height: 1.65; letter-spacing: 0;
+}
+.bot-dm-layout .assistant-actions { margin-top: 8px; }
+.bot-dm-layout .user-actions { min-height: 18px; opacity: 0; }
+.bot-dm-layout .user-entry:hover .user-actions,.bot-dm-layout .user-entry:focus-within .user-actions { opacity: 1; }
+.bot-message-time { align-self: flex-end; padding-right: 3px; margin-top: 1px; }
+.bot-dm-layout .composer-container {
+  padding: 12px clamp(12px,3vw,28px) max(14px,env(safe-area-inset-bottom));
+  background: linear-gradient(180deg,rgba(16,16,16,0),#101010 24%);
+}
+.bot-dm-layout .composer-dock {
+  max-width: 900px; margin: 0 auto; border-radius: 24px;
+  border-color: rgba(255,255,255,.11); background: #1d1d1d; box-shadow: 0 8px 32px rgba(0,0,0,.22);
+}
+.bot-dm-layout .composer-dock:focus-within { border-color: rgba(173,150,255,.38); box-shadow: 0 0 0 3px rgba(155,124,255,.07); }
+.bot-dm-layout .empty-chat .empty-heading h1 { font-size: clamp(23px,3vw,30px); }
+.bot-dm-layout .empty-chat .empty-heading p { max-width: 440px; margin-inline: auto; color: rgba(255,255,255,.56); }
+@media (max-width:600px) {
+  .bot-dm-layout .bot-workspace-banner { min-height: 62px; padding: 8px 12px; }
+  .bot-dm-layout .bot-workspace-avatar { width: 38px; height: 38px; }
+  .bot-dm-layout .bot-workspace-copy p { max-width: 56vw; font-size: 10.5px; }
+  .bot-chat-header-action { width: 36px; min-width: 36px; min-height: 36px; padding: 0; border-radius: 50%; }
+  .bot-chat-header-action span { display: none; }
+  .bot-dm-layout .chat-scroll { padding: 14px 11px 12px; }
+  .bot-dm-layout .messages-inner { gap: 15px; }
+  .bot-dm-layout .user-message-wrapper { max-width: 88%; }
+  .bot-dm-layout .assistant-content { max-width: 94%; padding: 10px 12px; font-size: 13.5px; }
+  .bot-dm-layout .composer-container { padding: 8px 9px max(10px,env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion:reduce) { .bot-chat-header-action { transition: none; } }

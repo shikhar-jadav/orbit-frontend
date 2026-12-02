@@ -62,6 +62,13 @@ type ChatWorkspaceProps = {
   activeBot?: BotProfile | null
 }
 
+function formatMessageTime(value?: string) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+}
+
 function formatToolName(name: string) {
   return name.replaceAll('_', ' ')
 }
@@ -273,6 +280,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
     onHITLSubmit,
     onHITLSkip,
     onHITLDismiss,
+    onOpenConnectors,
   } = props
 
   const [plusMenuOpen, setPlusMenuOpen] = useState(false)
@@ -613,21 +621,33 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
   const botSkillCount = Array.isArray(botCaps?.skill_ids) ? botCaps.skill_ids.length : 0
 
   return (
-          <div className={`chat-layout ${!loadingThread && !messages.length ? 'empty-chat' : ''}`}>
+          <div className={`chat-layout ${!loadingThread && !messages.length ? 'empty-chat' : ''} ${activeBot ? 'bot-dm-layout' : ''}`}>
             {activeBot && (
-              <div className="bot-workspace-banner" role="region" aria-label={`${activeBot.name} workspace`}>
+              <div className="bot-workspace-banner" role="region" aria-label={`Chat with ${activeBot.name}`}>
                 <div className="bot-workspace-identity">
                   <span className="bot-workspace-avatar" aria-hidden="true">
-                    <Icon name="sparkles" size={15} />
+                    <Icon name="bot" size={20} />
                   </span>
                   <div className="bot-workspace-copy">
                     <div className="bot-workspace-title-row">
                       <strong>{activeBot.name}</strong>
-                      <span className="bot-workspace-pill">Permanent DM · Isolated Memory &amp; Workspace</span>
+                      <span className="bot-workspace-pill">Bot DM</span>
                     </div>
-                    {activeBot.description && <p>{activeBot.description}</p>}
+                    <p>{activeBot.description?.trim() || 'Your AI teammate'}</p>
                   </div>
                 </div>
+                {onOpenConnectors && (
+                  <button
+                    type="button"
+                    className="bot-chat-header-action"
+                    onClick={onOpenConnectors}
+                    aria-label="Manage connected apps"
+                    title="Manage connected apps"
+                  >
+                    <Icon name="puzzle" size={16} />
+                    <span>Connections</span>
+                  </button>
+                )}
               </div>
             )}
             <div className="chat-scroll" ref={scrollRef}>
@@ -676,7 +696,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                   )}
                   {messages.map((message) => (
                     <div
-                      className={`message-entry ${message.role === 'user' ? 'user-entry' : 'assistant-entry'}`}
+                      className={`message-entry ${message.role === 'user' ? 'user-entry' : 'assistant-entry'} ${activeBot ? 'bot-dm-message' : ''}`}
                       key={message.id}
                     >
                       {message.role === 'user' ? (
@@ -806,9 +826,25 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                               </div>
                             </>
                           )}
+                          {activeBot && message.created_at && (
+                            <time className="bot-message-time" dateTime={message.created_at}>
+                              {formatMessageTime(message.created_at)}
+                            </time>
+                          )}
                         </div>
                       ) : (
                         <div className="assistant-message-wrapper">
+                          {activeBot && (
+                            <div className="bot-message-author">
+                              <span className="bot-message-mini-avatar" aria-hidden="true">
+                                <Icon name="bot" size={12} />
+                              </span>
+                              <span>{activeBot.name}</span>
+                              {message.created_at && (
+                                <time dateTime={message.created_at}>{formatMessageTime(message.created_at)}</time>
+                              )}
+                            </div>
+                          )}
                           <div className="assistant-content">
                             {message.pending &&
                             !message.content &&
@@ -1082,7 +1118,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                     {activeBot ? (
                       <>
                         <div className="bot-empty-pill-row">
-                          <span className="bot-workspace-pill">Independent Bot</span>
+                          <span className="bot-workspace-pill">Direct message</span>
                           {botBuiltinCount > 0 && <span className="bot-cap-pill">{botBuiltinCount} tools</span>}
                           {botConnectorCount > 0 && <span className="bot-cap-pill">{botConnectorCount} connectors</span>}
                           {botSkillCount > 0 && <span className="bot-cap-pill">{botSkillCount} skills</span>}
@@ -1090,7 +1126,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                         <h1>{activeBot.name}</h1>
                         <p>
                           {activeBot.description?.trim()
-                            || `Start a new session with ${activeBot.name}. Memory, workspace files, and tools are isolated to this bot.`}
+                            || `This is your conversation with ${activeBot.name}. Send a message to get started.`}
                         </p>
                       </>
                     ) : (
