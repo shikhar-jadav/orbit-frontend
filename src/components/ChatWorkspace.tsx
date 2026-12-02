@@ -626,7 +626,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
               <div className="bot-workspace-banner" role="region" aria-label={`Chat with ${activeBot.name}`}>
                 <div className="bot-workspace-identity">
                   <span className="bot-workspace-avatar" aria-hidden="true">
-                    <Icon name="bot" size={20} />
+                    <Icon name="orbit" size={20} />
                   </span>
                   <div className="bot-workspace-copy">
                     <div className="bot-workspace-title-row">
@@ -837,7 +837,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
                           {activeBot && (
                             <div className="bot-message-author">
                               <span className="bot-message-mini-avatar" aria-hidden="true">
-                                <Icon name="bot" size={12} />
+                                <Icon name="orbit" size={12} />
                               </span>
                               <span>{activeBot.name}</span>
                               {message.created_at && (
