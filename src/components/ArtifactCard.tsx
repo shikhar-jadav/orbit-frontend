@@ -25,17 +25,17 @@ export function ArtifactCard({
 
   return (
     <div
-      className={`artifact-pill-card category-${info.category}`}
+      className={`artifact-pill-card category-${info.category} ${onClick ? '' : 'artifact-pill-card-static'}`}
       onClick={onClick}
-      role="button"
-      tabIndex={0}
-      title={`Open ${displayTitle} in Canvas`}
-      onKeyDown={(e) => {
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      title={onClick ? `Open ${displayTitle} in Canvas` : displayTitle}
+      onKeyDown={onClick ? (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
-          onClick?.()
+          onClick()
         }
-      }}
+      } : undefined}
     >
       <div className="artifact-pill-icon-box" style={{ borderColor: `${info.color}33`, color: info.color }}>
         {info.category === 'code' ? (
