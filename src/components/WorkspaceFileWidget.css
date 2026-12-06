@@ -102,3 +102,58 @@
   background: rgba(248, 81, 73, 0.2);
   color: #f85149;
 }
+
+
+.workspace-file-widget {
+  width: 100%;
+  min-width: 0;
+  margin: 8px 0;
+}
+
+.workspace-file-widget-creating .artifact-pill-card {
+  cursor: default;
+}
+
+.workspace-file-progress-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 3px 8px;
+  color: var(--text-muted, #8b949e);
+  font-size: 11px;
+}
+
+.workspace-file-progress-spinner {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: workspace-file-spin 0.8s linear infinite;
+}
+
+.workspace-file-progress-live {
+  margin-left: auto;
+  color: #3fb950;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.workspace-file-live-preview {
+  max-height: 180px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle, #30363d);
+  border-radius: 8px;
+  background: var(--surface-muted, #11161d);
+  color: var(--text-secondary, #c9d1d9);
+  font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@keyframes workspace-file-spin {
+  to { transform: rotate(360deg); }
+}
