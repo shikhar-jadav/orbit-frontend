@@ -1992,25 +1992,97 @@ function App() {
                     }
                   }),
                 )
-              } else if (eventType === 'tool_start') {
-                const toolId = String(data.tool_call_id || crypto.randomUUID())
-                const tool: ToolEvent = {
-                  id: toolId,
-                  name: String(data.tool || 'tool'),
-                  args: isRecord(data.args) ? data.args : {},
-                  status: 'running',
+              } else if (eventType === 'file_creation_started') {
+                const toolId = String(data.tool_call_id || '')
+                const filePath = String(data.file_path || '')
+                if (!toolId || !filePath) continue
+                const toolName = String(data.tool || 'workspace_files')
+                const toolArgs = {
+                  action: String(data.action || 'create'),
+                  file_path: filePath,
                 }
                 setMessages((current) =>
                   current.map((msg) => {
                     if (msg.id !== assistantId) return msg
-                    const currentParts = msg.parts ? [...msg.parts] : []
-                    currentParts.push({ type: 'tool', tool })
-                    return {
-                      ...msg,
-                      tools: [...(msg.tools || []), tool],
-                      parts: currentParts,
-                      pending: true,
+                    const tools = [...(msg.tools || [])]
+                    const existingIndex = tools.findIndex((item) => item.id === toolId)
+                    const existing = existingIndex >= 0 ? tools[existingIndex] : undefined
+                    const tool: ToolEvent = {
+                      ...existing,
+                      id: toolId,
+                      name: toolName,
+                      args: { ...(existing?.args || {}), ...toolArgs },
+                      status: 'running',
+                      file_path: filePath,
+                      file_preview: existing?.file_preview || '',
+                      file_status: 'creating',
                     }
+                    if (existingIndex >= 0) tools[existingIndex] = tool
+                    else tools.push(tool)
+
+                    const parts = [...(msg.parts || [])]
+                    const partIndex = parts.findIndex(
+                      (part) => part.type === 'tool' && part.tool.id === toolId,
+                    )
+                    if (partIndex >= 0) parts[partIndex] = { type: 'tool', tool }
+                    else parts.push({ type: 'tool', tool })
+                    return { ...msg, tools, parts, pending: true }
+                  }),
+                )
+              } else if (eventType === 'file_content_delta') {
+                const toolId = String(data.tool_call_id || '')
+                const delta = String(data.delta || '')
+                if (!toolId || !delta) continue
+                setMessages((current) =>
+                  current.map((msg) => {
+                    if (msg.id !== assistantId) return msg
+                    const updateTool = (tool: ToolEvent): ToolEvent =>
+                      tool.id === toolId && tool.file_status === 'creating'
+                        ? { ...tool, file_preview: (tool.file_preview || '') + delta }
+                        : tool
+                    const tools = (msg.tools || []).map(updateTool)
+                    const parts = (msg.parts || []).map((part) =>
+                      part.type === 'tool'
+                        ? { ...part, tool: updateTool(part.tool) }
+                        : part,
+                    )
+                    return { ...msg, tools, parts, pending: true }
+                  }),
+                )
+              } else if (eventType === 'tool_start') {
+                const toolId = String(data.tool_call_id || crypto.randomUUID())
+                const incomingArgs = isRecord(data.args) ? data.args : {}
+                const filePath = String(incomingArgs.file_path || incomingArgs.path || '')
+                setMessages((current) =>
+                  current.map((msg) => {
+                    if (msg.id !== assistantId) return msg
+                    const tools = [...(msg.tools || [])]
+                    let existingIndex = tools.findIndex((item) => item.id === toolId)
+                    if (existingIndex < 0 && filePath) {
+                      existingIndex = tools.findIndex(
+                        (item) => item.file_status === 'creating' && item.file_path === filePath,
+                      )
+                    }
+                    const existing = existingIndex >= 0 ? tools[existingIndex] : undefined
+                    const tool: ToolEvent = {
+                      ...existing,
+                      id: toolId,
+                      name: String(data.tool || existing?.name || 'tool'),
+                      args: { ...(existing?.args || {}), ...incomingArgs },
+                      status: 'running',
+                    }
+                    if (existingIndex >= 0) tools[existingIndex] = tool
+                    else tools.push(tool)
+
+                    const parts = [...(msg.parts || [])]
+                    const partIndex = parts.findIndex(
+                      (part) => part.type === 'tool' &&
+                        (part.tool.id === (existing?.id || toolId) ||
+                          (Boolean(filePath) && part.tool.file_status === 'creating' && part.tool.file_path === filePath)),
+                    )
+                    if (partIndex >= 0) parts[partIndex] = { type: 'tool', tool }
+                    else parts.push({ type: 'tool', tool })
+                    return { ...msg, tools, parts, pending: true }
                   }),
                 )
               } else if (eventType === 'tool_end') {
@@ -2020,13 +2092,15 @@ function App() {
                   current.map((msg) => {
                     if (msg.id !== assistantId) return msg
                     const updatedTools = (msg.tools || []).map((t) =>
-                      t.id === toolId ? { ...t, output, status: 'done' as const } : t,
+                      t.id === toolId
+                        ? { ...t, output, status: 'done' as const, file_status: undefined }
+                        : t,
                     )
                     const updatedParts = (msg.parts || []).map((p) => {
                       if (p.type === 'tool' && p.tool.id === toolId) {
                         return {
                           ...p,
-                          tool: { ...p.tool, output, status: 'done' as const },
+                          tool: { ...p.tool, output, status: 'done' as const, file_status: undefined },
                         }
                       }
                       return p
