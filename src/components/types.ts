@@ -6,6 +6,9 @@ export type ToolEvent = {
   args?: Record<string, unknown>
   output?: string
   status: 'running' | 'done'
+  file_path?: string
+  file_preview?: string
+  file_status?: 'creating'
 }
 
 export type MessageVariant = {
