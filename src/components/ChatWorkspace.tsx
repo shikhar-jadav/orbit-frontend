@@ -437,6 +437,20 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
   }
 
   const renderToolWidget = (tool: ToolEvent) => {
+    if (tool.file_status === 'creating' && tool.file_path) {
+      return (
+        <div key={`file-progress-${tool.id}`} className="inline-generative-section">
+          <WorkspaceFileWidget
+            data={{
+              status: 'creating',
+              file_path: tool.file_path,
+              content_preview: tool.file_preview,
+            }}
+            onOpenCanvas={props.onOpenCanvas}
+          />
+        </div>
+      )
+    }
     if (tool.status !== 'done' || !tool.output) return null
     if (tool.name === 'render_a2ui_canvas') {
       try {
