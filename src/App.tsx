@@ -1710,24 +1710,25 @@ function App() {
           tool_name: curReq.tool_name,
         }
         try {
-          await fetch('/chat/stream', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              thread_id: activeThreadId,
-              message: '',
-              interrupt_id: curReq.id,
-              resume: composerResumePayload,
-            }),
-          })
-        } catch {
-          await fetch(`/chat/interrupt/${encodeURIComponent(curReq.id)}/resume`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(composerResumePayload),
-          }).catch(() => undefined)
+          const response = await fetch(
+            `/api/chat/interrupt/${encodeURIComponent(curReq.id)}/resume`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify(composerResumePayload),
+            },
+          )
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok) {
+            throw new Error(String(data.detail || 'Could not submit your approval response.'))
+          }
+        } catch (error) {
+          // Keep the interrupt visible and the user's answer editable when the
+          // durable approval endpoint is unavailable; never bypass it via chat/stream.
+          setHitlRequest(curReq)
+          setInput(text)
+          setError(error instanceof Error ? error.message : 'Could not submit your approval response.')
         }
         return
       }
