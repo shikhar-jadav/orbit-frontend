@@ -1771,6 +1771,7 @@ function App() {
       const controller = new AbortController()
       abortControllerRef.current = controller
       const uploadedAttachments: MessageAttachment[] = []
+      let chatRequestAccepted = false
 
       try {
         if (!threadId) {
@@ -1886,6 +1887,7 @@ function App() {
         if (!response.ok) {
           await apiError(`Agent request failed (${response.status})`, response)
         }
+        chatRequestAccepted = true
         setAttachments([])
 
         const reader = response.body?.getReader()
@@ -2246,7 +2248,7 @@ function App() {
       } catch (sendError) {
         // If a later file failed to upload, remove earlier successful uploads so
         // the user's retry does not consume quota or attach duplicate files.
-        if (threadId && uploadedAttachments.length) {
+        if (!chatRequestAccepted && threadId && uploadedAttachments.length) {
           await Promise.all(uploadedAttachments.map(async (attachment) => {
             if (!attachment.attachment_id) return
             try {
@@ -2259,7 +2261,7 @@ function App() {
             }
           }))
         }
-        if (filesToSend.length && uploadedAttachments.length < filesToSend.length) {
+        if (filesToSend.length && !chatRequestAccepted) {
           setAttachments((current) => current.length ? current : filesToSend)
         }
         if (controller.signal.aborted) {
