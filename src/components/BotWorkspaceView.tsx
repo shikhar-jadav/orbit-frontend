@@ -256,10 +256,10 @@ export function BotWorkspaceView({
               <article className="bot-hub-approval-card" key={approval.id}>
                 <div className="bot-hub-approval-copy">
                   <strong>{approval.action_summary || `Run ${approval.tool_name}`}</strong>
-                  <span>{approval.tool_name} · {approval.risk_level} risk · {approval.status === 'execution_uncertain' ? 'Needs verification' : (approval.status === 'interrupted' || approval.status === 'expired') ? 'Expired' : 'Waiting for you'}</span>
+                  <span>{approval.tool_name} · {approval.risk_level} risk · {approval.status === 'execution_uncertain' ? 'Needs verification' : approval.status === 'interrupted' ? 'Interrupted' : approval.status === 'expired' ? 'Expired' : 'Waiting for you'}</span>
                   {typeof approval.details?.routine_name === 'string' && <small>Routine: {approval.details.routine_name}</small>}
                   {approval.status === 'interrupted' && (
-                    <small role="status">This approval was interrupted before a durable checkpoint was available. The action was not resumed.</small>
+                    <small role="status">This execution was interrupted before it could safely continue. Orbit did not replay the action. Start a new run if you still need it.</small>
                   )}
                   {approval.status === 'execution_uncertain' && (
                     <small role="alert">The backend stopped while this external action was running. Orbit did not replay it. Verify the connected service before trying again.</small>

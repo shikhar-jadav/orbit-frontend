@@ -546,9 +546,8 @@ function App() {
         }
       }
 
-      eventSource.onerror = () => {
-        eventSource?.close()
-      }
+      // EventSource reconnects automatically after transient network failures.
+      // Keep it open here; the effect cleanup closes it on user/session changes.
     } catch { /* Browser APIs may be unavailable. */ }
 
     return () => {
