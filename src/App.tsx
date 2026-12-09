@@ -1770,6 +1770,7 @@ function App() {
 
       const controller = new AbortController()
       abortControllerRef.current = controller
+      const uploadedAttachments: MessageAttachment[] = []
 
       try {
         if (!threadId) {
@@ -1825,7 +1826,6 @@ function App() {
           }
         }
 
-        const uploadedAttachments: MessageAttachment[] = []
         for (const file of filesToSend) {
           const query = new URLSearchParams({ filename: file.name })
           const uploadResponse = await fetch(
@@ -2244,6 +2244,24 @@ function App() {
         }
         void refreshThreads()
       } catch (sendError) {
+        // If a later file failed to upload, remove earlier successful uploads so
+        // the user's retry does not consume quota or attach duplicate files.
+        if (threadId && uploadedAttachments.length) {
+          await Promise.all(uploadedAttachments.map(async (attachment) => {
+            if (!attachment.attachment_id) return
+            try {
+              await fetch(
+                `/threads/${encodeURIComponent(threadId!)}/attachments/${encodeURIComponent(attachment.attachment_id)}`,
+                { method: 'DELETE', credentials: 'same-origin' },
+              )
+            } catch {
+              // The backend's orphan cleanup remains the fallback for network failures.
+            }
+          }))
+        }
+        if (filesToSend.length && uploadedAttachments.length < filesToSend.length) {
+          setAttachments((current) => current.length ? current : filesToSend)
+        }
         if (controller.signal.aborted) {
           if (!messageAdded) setInput(content)
           setMessages((current) =>
