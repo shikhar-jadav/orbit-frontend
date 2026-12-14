@@ -157,6 +157,7 @@ export function MarketplaceView({ onClose, onOpenCapabilities, initialTab = 'all
   const popupRef = useRef<Window | null>(null)
   const popupProviderRef = useRef<string | null>(null)
   const pendingConnectorIdRef = useRef<string | null>(null)
+  const expectedOAuthOriginRef = useRef<string | null>(null)
   const [catalog, setCatalog] = useState<MarketplaceCatalog | null>(() => marketplaceCatalogCache?.data ?? null)
   const [loading, setLoading] = useState(() => marketplaceCatalogCache === null)
   const [reloadNonce, setReloadNonce] = useState(0)
@@ -199,9 +200,12 @@ export function MarketplaceView({ onClose, onOpenCapabilities, initialTab = 'all
       const popup = popupRef.current
       const provider = popupProviderRef.current
       if (!popup || !provider || event.source !== popup) return
+      const expectedOrigin = expectedOAuthOriginRef.current
+      if (!expectedOrigin || event.origin !== expectedOrigin) return
       if (event.data?.type === 'orbit_integration_connected') {
         popupRef.current = null
         popupProviderRef.current = null
+        expectedOAuthOriginRef.current = null
         showToast(`${provider === 'gmail' ? 'Gmail' : provider} connected successfully!`)
         const connectorId = pendingConnectorIdRef.current
         pendingConnectorIdRef.current = null
@@ -224,11 +228,13 @@ export function MarketplaceView({ onClose, onOpenCapabilities, initialTab = 'all
       } else if (event.data?.type === 'orbit_integration_error') {
         popupRef.current = null
         popupProviderRef.current = null
+        expectedOAuthOriginRef.current = null
         pendingConnectorIdRef.current = null
         showToast(String(event.data.message || 'The account could not be connected.'))
       } else if (event.data?.type === 'mcp_oauth_success') {
         popupRef.current = null
         popupProviderRef.current = null
+        expectedOAuthOriginRef.current = null
         pendingConnectorIdRef.current = null
         resetMarketplaceCatalogCache()
         showToast(`${provider} connected successfully!`)
@@ -238,6 +244,7 @@ export function MarketplaceView({ onClose, onOpenCapabilities, initialTab = 'all
       } else if (event.data?.type === 'mcp_oauth_cancelled') {
         popupRef.current = null
         popupProviderRef.current = null
+        expectedOAuthOriginRef.current = null
         pendingConnectorIdRef.current = null
         showToast(String(event.data.error || 'Authentication was cancelled.'))
       }
@@ -268,12 +275,15 @@ export function MarketplaceView({ onClose, onOpenCapabilities, initialTab = 'all
       if (typeof data.auth_url !== 'string') {
         throw new Error('No authorization URL returned from server.')
       }
+      expectedOAuthOriginRef.current = typeof data.callback_origin === 'string' ? new URL(data.callback_origin).origin : null
+      if (!expectedOAuthOriginRef.current) throw new Error('OAuth server did not provide a trusted callback origin.')
       popup.location.href = data.auth_url
       popup.focus()
     } catch (err) {
       popupRef.current?.close()
       popupRef.current = null
       popupProviderRef.current = null
+      expectedOAuthOriginRef.current = null
       pendingConnectorIdRef.current = null
       showToast(err instanceof Error ? err.message : 'Failed to launch sign-in window.')
     }
@@ -393,6 +403,7 @@ export function MarketplaceView({ onClose, onOpenCapabilities, initialTab = 'all
         const oauthRes = await fetchMarketplaceJson<{
           needs_oauth?: boolean
           auth_url?: string
+          callback_origin?: string
           error?: string
         }>(
           `/api/settings/personal-connectors/${encodeURIComponent(toggleRes.personal_connector_id)}/oauth/start`,
@@ -402,6 +413,8 @@ export function MarketplaceView({ onClose, onOpenCapabilities, initialTab = 'all
           popupRef.current = oauthPopup
           popupProviderRef.current = connector.name
           pendingConnectorIdRef.current = connector.id
+          expectedOAuthOriginRef.current = typeof oauthRes.callback_origin === 'string' ? new URL(oauthRes.callback_origin).origin : null
+          if (!expectedOAuthOriginRef.current) throw new Error('OAuth server did not provide a trusted callback origin.')
           oauthPopup.location.href = oauthRes.auth_url
           return
         }
