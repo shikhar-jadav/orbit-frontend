@@ -275,7 +275,13 @@ export function MarketplaceView({ onClose, onOpenCapabilities, initialTab = 'all
       if (typeof data.auth_url !== 'string') {
         throw new Error('No authorization URL returned from server.')
       }
-      expectedOAuthOriginRef.current = typeof data.callback_origin === 'string' ? new URL(data.callback_origin).origin : null
+      const callbackUrl = new URL(data.auth_url).searchParams.get('redirect_uri')
+      const callbackOrigin = typeof data.callback_origin === 'string'
+        ? data.callback_origin
+        : callbackUrl
+          ? new URL(callbackUrl).origin
+          : ''
+      expectedOAuthOriginRef.current = callbackOrigin ? new URL(callbackOrigin).origin : null
       if (!expectedOAuthOriginRef.current) throw new Error('OAuth server did not provide a trusted callback origin.')
       popup.location.href = data.auth_url
       popup.focus()
