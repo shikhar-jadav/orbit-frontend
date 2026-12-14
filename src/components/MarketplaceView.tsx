@@ -419,7 +419,13 @@ export function MarketplaceView({ onClose, onOpenCapabilities, initialTab = 'all
           popupRef.current = oauthPopup
           popupProviderRef.current = connector.name
           pendingConnectorIdRef.current = connector.id
-          expectedOAuthOriginRef.current = typeof oauthRes.callback_origin === 'string' ? new URL(oauthRes.callback_origin).origin : null
+          const callbackUrl = new URL(oauthRes.auth_url).searchParams.get('redirect_uri')
+          const callbackOrigin = typeof oauthRes.callback_origin === 'string'
+            ? oauthRes.callback_origin
+            : callbackUrl
+              ? new URL(callbackUrl).origin
+              : ''
+          expectedOAuthOriginRef.current = callbackOrigin ? new URL(callbackOrigin).origin : null
           if (!expectedOAuthOriginRef.current) throw new Error('OAuth server did not provide a trusted callback origin.')
           oauthPopup.location.href = oauthRes.auth_url
           return
