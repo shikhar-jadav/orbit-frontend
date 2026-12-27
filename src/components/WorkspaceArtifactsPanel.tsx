@@ -5,14 +5,10 @@ import './WorkspaceArtifactsPanel.css'
 interface WorkspaceArtifact {
   file_path?: string
   name?: string
-  title?: string
   artifact_type?: string
-  language?: string
-  content?: string
   mime_type?: string
   size_bytes?: number
   modified?: number
-  source?: 'workspace_file' | 'legacy'
 }
 
 interface WorkspaceArtifactsPanelProps {
@@ -73,16 +69,6 @@ export function WorkspaceArtifactsPanel({
   }, [threadId, refresh])
 
   const openArtifact = (artifact: WorkspaceArtifact) => {
-    if (artifact.source === 'legacy') {
-      onOpen({
-        type: 'artifact',
-        title: artifact.title || artifact.name || 'Artifact',
-        artifactType: artifact.artifact_type,
-        language: artifact.language,
-        content: artifact.content || '',
-      })
-      return
-    }
     if (!artifact.file_path) return
     onOpen({
       type: 'file',
@@ -120,19 +106,19 @@ export function WorkspaceArtifactsPanel({
       ) : (
         <div className="workspace-artifacts-list">
           {artifacts.map((artifact, index) => {
-            const title = artifact.name || artifact.title || artifact.file_path || 'Artifact'
+            const title = artifact.name || artifact.file_path || 'File'
             return (
               <button
                 type="button"
                 className="workspace-artifact-item"
-                key={`${artifact.source}:${artifact.file_path || artifact.title || index}`}
+                key={artifact.file_path || index}
                 onClick={() => openArtifact(artifact)}
               >
                 <span className="workspace-artifact-kind">
                   {(artifact.artifact_type || 'file').replaceAll('_', ' ')}
                 </span>
                 <strong>{title}</strong>
-                <small>{artifact.file_path || (artifact.source === 'legacy' ? 'Saved artifact' : '')}</small>
+                <small>{artifact.file_path}</small>
               </button>
             )
           })}

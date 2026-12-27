@@ -61,6 +61,7 @@ import {
   type RecentAuthAccount,
 } from './components/userUtils'
 import { collapseRepeatedResponse, deduplicateMessageParts, extractRemainingMessageText } from './components/messagePartUtils'
+import { resumeChatInterrupt } from './interruptApi'
 
 import type {
   AuthSessionResponse,
@@ -2305,11 +2306,25 @@ function App() {
     [activeThreadId, attachments, input, messages, refreshThreads, sending, settings.model, settings.provider_index, hitlRequest, pendingRoutineExecution, botGroups],
   )
 
+  const submitInterruptAction = useCallback(
+    async (requestId: string, payload: Record<string, unknown>) => {
+      const currentRequest = hitlRequest?.id === requestId ? hitlRequest : null
+      setHitlRequest(null)
+      setError('')
+      try {
+        await resumeChatInterrupt(requestId, payload)
+      } catch (error) {
+        if (currentRequest) {
+          setHitlRequest((current) => current ?? currentRequest)
+        }
+        setError(error instanceof Error ? error.message : 'Could not submit your response.')
+      }
+    },
+    [hitlRequest],
+  )
+
   const handleHITLSubmit = useCallback(
     async (submission: HITLSubmission) => {
-      // Clear HITL card immediately so user sees instant UI update
-      setHitlRequest(null)
-
       let action = 'answer'
       if (submission.isApproval) {
         const isDecline = submission.selectedTitles.some(
@@ -2321,8 +2336,7 @@ function App() {
         action = isDecline ? 'decline' : (isApprove ? 'approve' : 'decline')
       }
 
-      // Resume interrupt natively via /chat/stream just like talos_v6
-      const resumePayload = {
+      await submitInterruptAction(submission.requestId, {
         action,
         always_allow: Boolean(submission.alwaysAllow),
         selected_titles: submission.selectedTitles,
@@ -2330,95 +2344,32 @@ function App() {
         connector_id: submission.connectorId,
         tool_name: submission.toolName,
         answers: submission.answers,
-      }
-
-      try {
-        await fetch('/chat/stream', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            thread_id: activeThreadId,
-            message: '',
-            interrupt_id: submission.requestId,
-            resume: resumePayload,
-          }),
-        })
-      } catch {
-        // Fallback to legacy interrupt route if needed
-        await fetch(`/chat/interrupt/${encodeURIComponent(submission.requestId)}/resume`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(resumePayload),
-        }).catch(() => undefined)
-      }
-
+      })
     },
-    [activeThreadId],
+    [submitInterruptAction],
   )
 
   const handleHITLSkip = useCallback(async () => {
     if (!hitlRequest) return
     const reqId = hitlRequest.id
-    setHitlRequest(null)
     const skipPayload = {
       action: 'skip',
       selected_titles: [],
       custom_text: 'Skipped',
     }
-    try {
-      await fetch('/chat/stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          thread_id: activeThreadId,
-          message: '',
-          interrupt_id: reqId,
-          resume: skipPayload,
-        }),
-      })
-    } catch {
-      await fetch(`/chat/interrupt/${encodeURIComponent(reqId)}/resume`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(skipPayload),
-      }).catch(() => undefined)
-    }
-  }, [hitlRequest, activeThreadId])
+    await submitInterruptAction(reqId, skipPayload)
+  }, [hitlRequest, submitInterruptAction])
 
   const handleHITLDismiss = useCallback(async () => {
     if (!hitlRequest) return
     const reqId = hitlRequest.id
-    setHitlRequest(null)
     const declinePayload = {
       action: 'decline',
       selected_titles: [],
       custom_text: 'Dismissed',
     }
-    try {
-      await fetch('/chat/stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          thread_id: activeThreadId,
-          message: '',
-          interrupt_id: reqId,
-          resume: declinePayload,
-        }),
-      })
-    } catch {
-      await fetch(`/chat/interrupt/${encodeURIComponent(reqId)}/resume`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(declinePayload),
-      }).catch(() => undefined)
-    }
-  }, [hitlRequest, activeThreadId])
+    await submitInterruptAction(reqId, declinePayload)
+  }, [hitlRequest, submitInterruptAction])
 
   async function copyMessage(message: Message) {
     try {
