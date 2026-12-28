@@ -1157,7 +1157,11 @@ export function AuthScreen({
                     </label>
                     <input
                       id="auth-email"
-                      type="email"
+                      type="text"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       className="auth-input"
                       placeholder="Enter your email"
                       value={email}
@@ -1433,7 +1437,11 @@ export function AuthScreen({
                       </label>
                       <input
                         id="auth-signup-email"
-                        type="email"
+                        type="text"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                         className="auth-input"
                         placeholder="name@example.com"
                         value={email}
@@ -1574,7 +1582,11 @@ export function AuthScreen({
                       </label>
                       <input
                         id="auth-recovery-email"
-                        type="email"
+                        type="text"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                         className="auth-input"
                         placeholder="name@example.com"
                         value={email}
